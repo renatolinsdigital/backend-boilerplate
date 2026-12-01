@@ -15,7 +15,14 @@ const unusedVarsRule = [
 
 module.exports = [
   {
-    ignores: ['dist/**', 'node_modules/**', 'coverage/**', 'logs/**', 'prisma/migrations/**'],
+    ignores: [
+      'dist/**',
+      'node_modules/**',
+      'coverage/**',
+      'logs/**',
+      'prisma/migrations/**',
+      'src/generated/**',
+    ],
   },
   {
     files: ['**/*.ts'],

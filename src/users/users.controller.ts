@@ -7,7 +7,6 @@ import {
   Param,
   Post,
   Query,
-  UseGuards,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -17,11 +16,12 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { Role } from '@prisma/client';
+import { Role } from '../prisma/client';
 import {
-  AuthGuard,
+  AuthRateLimit,
   CurrentUser,
   JwtPayload,
+  Public,
   UserNotFoundException,
   ZodApiBody,
   ZodValidationPipe,
@@ -42,17 +42,19 @@ const idParam = new ZodValidationPipe(idSchema);
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
+  @Public()
+  @AuthRateLimit()
   @Post('register')
   @ApiOperation({ summary: 'Register a new user (always created with the GUEST role)' })
   @ZodApiBody(userRegistrationSchema)
   @ApiResponse({ status: 201, description: 'User successfully registered' })
   @ApiResponse({ status: 400, description: 'Bad request - validation failed' })
+  @ApiResponse({ status: 429, description: 'Too many requests' })
   create(@Body(new ZodValidationPipe(userRegistrationSchema)) body: UserRegistrationDto) {
     return this.usersService.create(body);
   }
 
   @Get()
-  @UseGuards(AuthGuard)
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({ summary: 'Get paginated list of users' })
   @ApiQuery({
@@ -77,7 +79,6 @@ export class UsersController {
   }
 
   @Get(':id')
-  @UseGuards(AuthGuard)
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({ summary: 'Get user by ID' })
   @ApiParam({ name: 'id', type: Number, example: 1, description: 'User ID' })
@@ -96,7 +97,6 @@ export class UsersController {
   }
 
   @Delete(':id')
-  @UseGuards(AuthGuard)
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({ summary: 'Delete a user (admins can delete anyone, others only themselves)' })
   @ApiParam({ name: 'id', type: Number, example: 1, description: 'User ID' })

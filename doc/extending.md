@@ -4,12 +4,12 @@ Recommendations for adding new features.
 
 ## Role-Based Access Control
 
-Today the only rule is in `UsersController.delete` (admins can delete anyone, other users only themselves), checked inline with `@CurrentUser()`. When more routes need role checks, extract a reusable guard:
+Today the only rule is in `UsersController.delete` (admins can delete anyone, other users only themselves), checked inline with `@CurrentUser()`. `AuthGuard` is already global, so new routes are protected by default. When more routes need role checks, extract a reusable guard:
 
 - Add a `@Roles(...roles)` decorator that stores the allowed roles with `SetMetadata`
 - Add a `RolesGuard` that reads that metadata with `Reflector` and compares it to `request.user.role` (set by `AuthGuard`)
 - Use both: `@UseGuards(AuthGuard, RolesGuard) @Roles(Role.ADMIN)`
-- Optionally make `AuthGuard` global and mark public routes with a `@Public()` decorator, so a forgotten `@UseGuards` can't leave a route open
+- Register `RolesGuard` as another `APP_GUARD` after `AuthGuard` in `AppModule`, so it applies everywhere and only acts on routes that carry `@Roles()`
 
 ## Data Transfer Objects (DTOs)
 
@@ -29,9 +29,9 @@ The project validates with Zod through `ZodValidationPipe`, and the DTO types ar
 
 **Rate Limiting:**
 
-- `@nestjs/throttler` for API rate limiting
-- Protect auth endpoints from brute force
-- Configure per-route limits
+- Already in place with `@nestjs/throttler` (global limit, plus `@AuthRateLimit()` on credential endpoints)
+- Counters are in memory: with several instances, plug a shared store (for example Redis) into `ThrottlerModule` so limits apply across all of them
+- Use `@Throttle()` / `@SkipThrottle()` for per-route exceptions
 
 **Database:**
 

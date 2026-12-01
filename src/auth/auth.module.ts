@@ -5,11 +5,12 @@ import type { Environment } from '../config';
 import { UsersModule } from '../users/users.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { RefreshTokenService } from './refresh-token.service';
 
 @Module({
   imports: [
     UsersModule,
-    // Global so guards in other modules (AuthGuard) can inject JwtService
+    // Global so the global AuthGuard (and any other module) can inject JwtService
     JwtModule.registerAsync({
       global: true,
       inject: [ConfigService],
@@ -23,7 +24,7 @@ import { AuthService } from './auth.service';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService],
+  providers: [AuthService, RefreshTokenService],
   exports: [AuthService],
 })
 export class AuthModule {}

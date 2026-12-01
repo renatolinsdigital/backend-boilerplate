@@ -1,6 +1,6 @@
 # BackEnd Boilerplate
 
-A **Node.js + NestJS** back-end application with **Prisma** as ORM for **PostgreSQL**. Includes user management and basic authentication.
+A **Node.js + NestJS** back-end application with **Prisma** as ORM for **PostgreSQL**. Includes user management and JWT authentication with rotating refresh tokens, rate limiting and security headers.
 
 ![Print](print/swagger_print.png)
 
@@ -17,6 +17,7 @@ A **Node.js + NestJS** back-end application with **Prisma** as ORM for **Postgre
 - **JWT** - Token-based authentication
 - **bcryptjs** - Password hashing
 - **Zod** - Schema validation for data and environment variables
+- **Helmet** + **@nestjs/throttler** - Security headers and rate limiting
 - **Winston** - Structured logging
 - **Swagger/OpenAPI** - Interactive API documentation
 - **Jest** + **supertest** - Unit and HTTP-level testing
@@ -31,7 +32,9 @@ To have this project up and running on your machine, check the **[Setup Guide](d
 ## Technical Implementations
 
 - ✅ Modular and scalable architecture
-- ✅ JWT authentication with configurable expiration
+- ✅ JWT access tokens + rotating refresh tokens (hashed, revocable, with reuse detection)
+- ✅ Every route protected by default (`@Public()` to opt out)
+- ✅ Rate limiting (global and stricter on login/register/refresh) and Helmet security headers
 - ✅ CORS configuration for cross-origin access control
 - ✅ User management (register, retrieve, delete with admin-or-self authorization)
 - ✅ Paginated user listing
@@ -50,7 +53,7 @@ To have this project up and running on your machine, check the **[Setup Guide](d
 
 ```bash
 # Development
-npm run dev          # Start development server with hot reload
+npm run dev          # Start development server (Nest CLI watch mode)
 npm run free         # Kill any process using port 3000
 npm run clean        # Remove everything in .gitignore (node_modules, dist, logs, ...); never deletes .env files
 
@@ -71,7 +74,7 @@ npm run test:watch   # Run tests in watch mode
 npm run test:cov     # Run tests with coverage report
 
 # Database
-npm run prisma:generate # Generate Prisma Client
+npm run prisma:generate # Regenerate the Prisma Client (src/generated, also runs on npm install)
 npm run prisma:migrate  # Apply migrations in development (npm run prisma:migrate -- --name <name> for a new one)
 npm run prisma:deploy   # Apply migrations in production
 ```

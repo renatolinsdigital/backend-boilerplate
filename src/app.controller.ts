@@ -2,7 +2,7 @@ import { Controller, Get, HttpStatus, Logger, Res } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
-import { APP_VERSION } from './common';
+import { APP_VERSION, Public } from './common';
 import type { Environment } from './config';
 import { PrismaService } from './prisma/prisma.service';
 
@@ -32,6 +32,7 @@ function formatUptime(totalSeconds: number): string {
   return parts.join(' ');
 }
 
+@Public()
 @ApiTags('Health')
 @Controller()
 export class AppController {

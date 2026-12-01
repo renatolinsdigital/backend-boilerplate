@@ -22,10 +22,9 @@ jobs:
           node-version: 22
           cache: npm
 
+      # `npm ci` also runs `prisma generate` (postinstall): the client in src/generated is
+      # gitignored and lint, typecheck and tests need it.
       - run: npm ci
-
-      # The Prisma client is generated code (gitignored); lint, typecheck and tests need it.
-      - run: npm run prisma:generate
 
       - run: npm run lint
       - run: npm run format:check

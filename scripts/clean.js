@@ -17,6 +17,7 @@ const safetyExclusions = [
   'package-lock.json',
   'tsconfig.json',
   'tsconfig.build.json',
+  'nest-cli.json',
   'jest.config.js',
   'eslint.config.js',
   '.prettierrc',

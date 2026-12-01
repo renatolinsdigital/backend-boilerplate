@@ -1,9 +1,10 @@
 import { INestApplication } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
-import { Role } from '@prisma/client';
+import { Role } from '../prisma/client';
 import request from 'supertest';
-import { AllExceptionsFilter, UserNotFoundException } from '../common';
+import { AllExceptionsFilter, AuthGuard, UserNotFoundException } from '../common';
 import { UsersController } from './users.controller';
 import { UsersService } from './users.service';
 
@@ -31,7 +32,10 @@ describe('UsersController (HTTP)', () => {
     const module = await Test.createTestingModule({
       imports: [JwtModule.register({ secret: 'test-secret-that-is-at-least-32-characters' })],
       controllers: [UsersController],
-      providers: [{ provide: UsersService, useValue: usersService }],
+      providers: [
+        { provide: UsersService, useValue: usersService },
+        { provide: APP_GUARD, useClass: AuthGuard },
+      ],
     }).compile();
 
     app = module.createNestApplication();
@@ -74,6 +78,15 @@ describe('UsersController (HTTP)', () => {
         email: 'evil@example.com',
         password: 'Password123',
       });
+    });
+
+    it('is public (no token needed)', async () => {
+      usersService.create.mockResolvedValue({ id: 1 });
+
+      await request(app.getHttpServer())
+        .post('/users/register')
+        .send({ email: 'a@example.com', password: 'Password123' })
+        .expect(201);
     });
 
     it('rejects an invalid body with a generic message', async () => {

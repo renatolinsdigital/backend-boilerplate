@@ -6,4 +6,5 @@ node_modules
 coverage
 .git
 prisma/migrations
+src/generated
 package-lock.json

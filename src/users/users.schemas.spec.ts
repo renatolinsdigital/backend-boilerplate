@@ -1,7 +1,6 @@
 import {
   emailSchema,
   idSchema,
-  loginSchema,
   paginationSchema,
   passwordSchema,
   userRegistrationSchema,
@@ -108,19 +107,6 @@ describe('users.schemas', () => {
       expect(userRegistrationSchema.safeParse({ ...valid, name: 'x'.repeat(101) }).success).toBe(
         false,
       );
-    });
-  });
-
-  describe('loginSchema', () => {
-    it('accepts valid credentials', () => {
-      expect(loginSchema.parse({ email: 'A@b.com', password: 'whatever' })).toEqual({
-        email: 'a@b.com',
-        password: 'whatever',
-      });
-    });
-
-    it('rejects an empty password', () => {
-      expect(loginSchema.safeParse({ email: 'a@b.com', password: '' }).success).toBe(false);
     });
   });
 });

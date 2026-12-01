@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { Prisma, Role } from '@prisma/client';
+import { Prisma, Role } from '../prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { UserNotFoundException } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';

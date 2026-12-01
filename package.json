@@ -10,7 +10,7 @@
     "build": "rimraf dist && tsc -p tsconfig.build.json",
     "clean": "node scripts/clean.js",
     "free": "node scripts/free-port.js",
-    "dev": "npm run free && ts-node-dev --respawn --transpile-only src/main.ts",
+    "dev": "npm run free && nest start --watch",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "jest",
     "test:watch": "jest --watch",
@@ -22,7 +22,8 @@
     "prepare": "husky",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
-    "prisma:deploy": "prisma migrate deploy"
+    "prisma:deploy": "prisma migrate deploy",
+    "postinstall": "prisma generate"
   },
   "lint-staged": {
     "*.{js,ts}": [

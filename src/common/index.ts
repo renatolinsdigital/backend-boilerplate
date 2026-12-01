@@ -4,5 +4,7 @@ export * from './decorators';
 export * from './errors';
 export * from './guards';
 export * from './pipes';
+export * from './rate-limit';
+export * from './security';
 export * from './types';
 export * from './swagger';

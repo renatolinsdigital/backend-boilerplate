@@ -1,5 +1,5 @@
 import type { Request } from 'express';
-import type { Role } from '@prisma/client';
+import type { Role } from '../../prisma/client';
 
 /** Claims stored in the access token. `iat`/`exp` are added by the JWT library. */
 export interface JwtPayload {

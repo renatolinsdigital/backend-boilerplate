@@ -4,7 +4,8 @@ Type-safe validation using [Zod](https://zod.dev/) for request data and environm
 
 ## Schema Locations
 
-- **Request data:** `src/users/users.schemas.ts` - email, password, id, pagination, registration, login (plus inferred types such as `LoginDto`)
+- **Users:** `src/users/users.schemas.ts` - email, password, id, pagination, registration (plus inferred types such as `UserRegistrationDto`)
+- **Auth:** `src/auth/auth.schemas.ts` - login and refresh token bodies (`LoginDto`, `RefreshTokenDto`)
 - **Environment:** `src/config/env.validation.ts` - validated on startup by `ConfigModule` (see `AppModule`)
 
 ## Usage in Controllers
@@ -13,7 +14,7 @@ Attach `ZodValidationPipe` to the body, param or query. The handler receives the
 
 ```typescript
 import { ZodValidationPipe } from '../common';
-import { LoginDto, loginSchema } from '../users/users.schemas';
+import { LoginDto, loginSchema } from './auth.schemas';
 
 @Post('login')
 login(@Body(new ZodValidationPipe(loginSchema)) body: LoginDto) {

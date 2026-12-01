@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
-import { Prisma, Role } from '@prisma/client';
+import { Prisma, Role } from '../prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { UserNotFoundException } from '../common';
 import { PrismaService } from '../prisma/prisma.service';

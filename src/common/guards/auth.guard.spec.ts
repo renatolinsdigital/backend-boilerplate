@@ -1,16 +1,42 @@
 import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
+import { Public } from '../decorators';
 import { AuthGuard } from './auth.guard';
 
 describe('AuthGuard', () => {
   const payload = { sub: 1, email: 'a@b.com', role: 'GUEST' };
   const jwtService = { verifyAsync: jest.fn() };
-  const guard = new AuthGuard(jwtService as unknown as JwtService);
+  const guard = new AuthGuard(jwtService as unknown as JwtService, new Reflector());
 
-  const contextFor = (authorization?: string) => {
+  class PrivateController {
+    handler() {}
+  }
+
+  @Public()
+  class PublicController {
+    handler() {}
+  }
+
+  class MixedController {
+    @Public()
+    publicHandler() {}
+
+    privateHandler() {}
+  }
+
+  const contextFor = (
+    authorization?: string,
+    target: { class: new () => unknown; handler: string } = {
+      class: PrivateController,
+      handler: 'handler',
+    },
+  ) => {
     const request: Record<string, unknown> = { headers: { authorization } };
     const context = {
       switchToHttp: () => ({ getRequest: () => request }),
+      getClass: () => target.class,
+      getHandler: () => (target.class.prototype as Record<string, () => void>)[target.handler],
     } as unknown as ExecutionContext;
     return { context, request };
   };
@@ -53,5 +79,32 @@ describe('AuthGuard', () => {
 
     await expect(attempt).rejects.toThrow(UnauthorizedException);
     await expect(attempt).rejects.toThrow('Invalid or expired token');
+  });
+
+  describe('@Public()', () => {
+    it('lets a public controller through without a token', async () => {
+      const { context } = contextFor(undefined, { class: PublicController, handler: 'handler' });
+
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+      expect(jwtService.verifyAsync).not.toHaveBeenCalled();
+    });
+
+    it('lets a public handler through without a token', async () => {
+      const { context } = contextFor(undefined, {
+        class: MixedController,
+        handler: 'publicHandler',
+      });
+
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+    });
+
+    it('still protects the other handlers of the same controller', async () => {
+      const { context } = contextFor(undefined, {
+        class: MixedController,
+        handler: 'privateHandler',
+      });
+
+      await expect(guard.canActivate(context)).rejects.toThrow(UnauthorizedException);
+    });
   });
 });

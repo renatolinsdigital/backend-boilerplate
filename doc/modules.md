@@ -7,7 +7,8 @@ Application module structure.
 - Root module importing all feature modules
 - Loads and validates the environment (`ConfigModule` + `src/config`)
 - Hosts the health check endpoint (`GET /`)
-- The global exception filter, CORS, Swagger and shutdown hooks are configured in `main.ts`
+- Registers the global guards in order: rate limiting (`ThrottlerGuard`), then authentication (`AuthGuard`)
+- The global exception filter, Helmet, CORS, Swagger and shutdown hooks are configured in `main.ts`
 
 ## Config
 
@@ -20,6 +21,7 @@ Application module structure.
 - PostgreSQL driver adapter for Prisma v7
 - Omits `User.password` from all queries by default
 - Connects on init and disconnects on shutdown
+- The generated client lives in `src/generated/prisma` (git-ignored); import it through `src/prisma/client.ts`
 
 ## Users Module
 
@@ -30,15 +32,18 @@ Application module structure.
 
 ## Auth Module
 
-- JWT authentication (secret and expiry come from validated config)
-- Login endpoint
+- JWT access tokens (secret and expiry come from validated config)
+- `RefreshTokenService`: opaque, hashed, single-use refresh tokens with reuse detection
+- Endpoints: login, refresh, logout, logout-all
 - Uses `UsersService` to validate credentials
 - Registers `JwtModule` globally so `AuthGuard` can be used in any module
 
 ## Common
 
-- **Guards:** `AuthGuard` (Bearer token verification)
-- **Decorators:** `@CurrentUser()` for the verified JWT payload
+- **Guards:** `AuthGuard` (global; Bearer token verification)
+- **Decorators:** `@Public()` (opt a route out of authentication), `@CurrentUser()` (the verified JWT payload)
+- **Rate limiting:** `@AuthRateLimit()` for credential endpoints
+- **Security:** `applySecurityHeaders` (Helmet)
 - **Pipes:** `ZodValidationPipe`
 - **Errors:** `AllExceptionsFilter`, `UserNotFoundException`
 - **Swagger:** `@ZodApiBody()` helper

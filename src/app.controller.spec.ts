@@ -1,8 +1,11 @@
 import { INestApplication, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
+import { JwtModule } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppController } from './app.controller';
+import { AuthGuard } from './common';
 import { PrismaService } from './prisma/prisma.service';
 
 describe('AppController (health)', () => {
@@ -11,10 +14,13 @@ describe('AppController (health)', () => {
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
+      imports: [JwtModule.register({ secret: 'test-secret-that-is-at-least-32-characters' })],
       controllers: [AppController],
       providers: [
         { provide: PrismaService, useValue: prisma },
         { provide: ConfigService, useValue: { get: () => 'test' } },
+        // Same global guard as AppModule: the health check must stay reachable without a token
+        { provide: APP_GUARD, useClass: AuthGuard },
       ],
     }).compile();
 

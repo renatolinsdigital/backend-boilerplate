@@ -79,15 +79,5 @@ export const userRegistrationSchema = z.object({
   name: z.string().trim().min(1).max(100).meta({ example: 'John Doe' }).optional(),
 });
 
-export const loginSchema = z.object({
-  email: emailSchema,
-  password: z
-    .string()
-    .min(1, { message: 'Password is required' })
-    .max(128)
-    .meta({ example: 'Password123' }),
-});
-
 export type UserRegistrationDto = z.infer<typeof userRegistrationSchema>;
-export type LoginDto = z.infer<typeof loginSchema>;
 export type PaginationQuery = z.infer<typeof paginationSchema>;

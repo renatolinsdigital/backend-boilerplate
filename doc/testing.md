@@ -12,9 +12,12 @@ npm run test:cov     # With coverage report
 
 ## What is Covered
 
-- **Services** (`*.service.spec.ts`): business logic with a mocked `PrismaService`
+- **Services** (`*.service.spec.ts`): business logic with a mocked `PrismaService`, including refresh token rotation and reuse detection
 - **Schemas, pipe, guard, filter, CORS, env validation**: pure unit tests next to the code
-- **Controllers** (`users.controller.spec.ts`, `app.controller.spec.ts`): HTTP-level tests with supertest. They boot a small Nest app with the real guard, pipe and exception filter and only the service mocked, so routing, authentication, validation and error mapping are tested together without a database.
+- **Controllers** (`*.controller.spec.ts`): HTTP-level tests with supertest. They boot a small Nest app with the real global `AuthGuard`, pipe and exception filter and only the service mocked, so routing, authentication, validation and error mapping are tested together without a database.
+- **Cross-cutting HTTP behavior** (`rate-limit.spec.ts`, `security.spec.ts`): 429 responses and security headers on a throwaway test controller
+
+Nothing in the suite needs a database, so SQL itself is not exercised. Query behavior (unique constraints, cascades, the `omit` option, refresh token queries) only runs against a real PostgreSQL, so check those manually after changing the schema or the queries.
 
 **Coverage report:** `coverage/lcov-report/index.html`  
 Test files are `*.spec.ts` next to the source.
@@ -57,7 +60,10 @@ providers: [
 ## HTTP-level Tests
 
 ```typescript
-import * as request from 'supertest';
+import request from 'supertest';
+
+// Register the same global guard as AppModule so the test sees the real behavior
+providers: [{ provide: APP_GUARD, useClass: AuthGuard }];
 
 const app = module.createNestApplication();
 app.useLogger(false); // keep test output clean

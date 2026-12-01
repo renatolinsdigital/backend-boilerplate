@@ -4,7 +4,8 @@ Standards and tooling for maintaining code quality.
 
 ## Tools
 
-- **TypeScript** in `strict` mode
+- **TypeScript 6** in `strict` mode (note: TS 6 no longer loads `@types/*` automatically, so `tsconfig.json` lists `types` explicitly)
+- **Nest CLI**: `npm run dev` runs `nest start --watch`, which type-checks on every change
 - **ESLint** (with type-aware rules such as `no-floating-promises`): linting
 - **Prettier**: code formatting (LF line endings, enforced by `.gitattributes`)
 - **Husky** + **lint-staged**: pre-commit checks on staged files
@@ -74,6 +75,7 @@ npm run build         # Production build
 ## Configuration
 
 - TypeScript: `tsconfig.json` (`tsconfig.build.json` for the production build)
+- Nest CLI: `nest-cli.json`
 - ESLint: `eslint.config.js`
 - Prettier: `.prettierrc`
 - Husky: `.husky/pre-commit`
