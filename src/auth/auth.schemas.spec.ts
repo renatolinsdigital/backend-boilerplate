@@ -12,7 +12,7 @@ describe('auth.schemas', () => {
 
     it.each([
       { email: 'a@b.com', password: '' },
-      { email: 'a@b.com', password: 'x'.repeat(129) },
+      { email: 'a@b.com', password: 'x'.repeat(257) },
       { email: 'not-an-email', password: 'whatever' },
       { password: 'whatever' },
     ])('rejects %j', (body) => {

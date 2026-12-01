@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Test, TestingModule } from '@nestjs/testing';
-import { UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { ApiException } from '../common';
 import { Role } from '../prisma/client';
 import { AuthService } from './auth.service';
 import { RefreshTokenService } from './refresh-token.service';
@@ -82,12 +82,13 @@ describe('AuthService', () => {
       expect(mockRefreshTokens.issue).toHaveBeenCalledWith(mockUser.id);
     });
 
-    it('throws UnauthorizedException when credentials are invalid', async () => {
+    it('throws INVALID_CREDENTIALS when credentials are invalid', async () => {
       mockUsersService.validateUser.mockResolvedValue(null);
 
       const attempt = service.login('test@example.com', 'wrongpassword');
 
-      await expect(attempt).rejects.toThrow(UnauthorizedException);
+      await expect(attempt).rejects.toThrow(ApiException);
+      await expect(attempt).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
       await expect(attempt).rejects.toThrow('Invalid email or password');
       expect(mockJwtService.sign).not.toHaveBeenCalled();
       expect(mockRefreshTokens.issue).not.toHaveBeenCalled();
@@ -106,9 +107,9 @@ describe('AuthService', () => {
     });
 
     it('does not issue anything when the refresh token is rejected', async () => {
-      mockRefreshTokens.consume.mockRejectedValue(new UnauthorizedException());
+      mockRefreshTokens.consume.mockRejectedValue(new Error('rejected'));
 
-      await expect(service.refresh('bad')).rejects.toThrow(UnauthorizedException);
+      await expect(service.refresh('bad')).rejects.toThrow('rejected');
       expect(mockJwtService.sign).not.toHaveBeenCalled();
       expect(mockRefreshTokens.issue).not.toHaveBeenCalled();
     });

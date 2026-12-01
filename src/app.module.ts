@@ -2,11 +2,11 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
-import { AppController } from './app.controller';
 import { AuthModule } from './auth/auth.module';
 import { AuthGuard, RATE_LIMIT_MESSAGE } from './common';
 import { LoggerModule } from './common/logger';
 import { Environment, validateEnv } from './config';
+import { HealthModule } from './health/health.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { UsersModule } from './users/users.module';
 
@@ -32,10 +32,10 @@ import { UsersModule } from './users/users.module';
     }),
     LoggerModule,
     PrismaModule,
+    HealthModule,
     UsersModule,
     AuthModule,
   ],
-  controllers: [AppController],
   providers: [
     // Guards run in this order: rate limiting first (so unauthenticated floods are counted),
     // then authentication. Routes opt out of authentication with @Public().

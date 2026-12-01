@@ -44,7 +44,9 @@ async function bootstrap() {
   if (swaggerEnabled) {
     const swaggerConfig = new DocumentBuilder()
       .setTitle('BackEnd Boilerplate API')
-      .setDescription('RESTful API for BackEnd Boilerplate')
+      .setDescription(
+        'RESTful API for BackEnd Boilerplate. Every error is { error: { code, message, details? } }.',
+      )
       .setVersion(APP_VERSION)
       .addBearerAuth(
         {

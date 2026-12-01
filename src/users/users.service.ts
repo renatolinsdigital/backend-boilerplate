@@ -1,10 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
+import { ApiException, ErrorCode, UserNotFoundException } from '../common/errors';
 import { Prisma, Role } from '../prisma/client';
-import * as bcrypt from 'bcryptjs';
-import { UserNotFoundException } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
-
-const BCRYPT_ROUNDS = 10;
+import { PasswordService } from './password.service';
 
 interface CreateUserData {
   email: string;
@@ -20,14 +18,19 @@ function isPrismaError(error: unknown, code: string): boolean {
 
 @Injectable()
 export class UsersService {
+  private readonly logger = new Logger(UsersService.name);
+
   /**
-   * Compared against when the email is unknown so that login takes about as long
-   * as for a real user, which stops response timing from revealing which emails exist.
+   * Verified against when the email is unknown so that login takes about as long as for a real
+   * user, which stops response timing from revealing which emails exist.
    */
   private readonly dummyPasswordHash: Promise<string>;
 
-  constructor(private readonly prisma: PrismaService) {
-    this.dummyPasswordHash = bcrypt.hash('not-a-real-password', BCRYPT_ROUNDS);
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly passwords: PasswordService,
+  ) {
+    this.dummyPasswordHash = this.passwords.hash('not-a-real-password');
   }
 
   /** Password hashes are omitted by default (see PrismaService). */
@@ -40,7 +43,7 @@ export class UsersService {
   }
 
   async create(data: CreateUserData) {
-    const password = await bcrypt.hash(data.password, BCRYPT_ROUNDS);
+    const password = await this.passwords.hash(data.password);
 
     try {
       // `role` falls back to the database default (GUEST) when undefined
@@ -50,7 +53,11 @@ export class UsersService {
     } catch (error) {
       if (isPrismaError(error, 'P2002')) {
         // Generic message so the response doesn't reveal that the email is already registered
-        throw new BadRequestException('Registration failed. Please try again later');
+        throw new ApiException(
+          HttpStatus.BAD_REQUEST,
+          ErrorCode.REGISTRATION_FAILED,
+          'Registration failed. Please try again later',
+        );
       }
       throw error;
     }
@@ -63,13 +70,15 @@ export class UsersService {
       omit: { password: false },
     });
 
-    // Always run a comparison, even for unknown emails (see dummyPasswordHash)
+    // Always run a verification, even for unknown emails (see dummyPasswordHash)
     const passwordHash = user?.password ?? (await this.dummyPasswordHash);
-    const passwordMatches = await bcrypt.compare(password, passwordHash);
+    const passwordMatches = await this.passwords.verify(password, passwordHash);
 
     if (!user || !passwordMatches) {
       return null;
     }
+
+    await this.upgradeHashIfOutdated(user.id, user.password, password);
 
     const { password: _password, ...result } = user;
     return result;
@@ -112,6 +121,28 @@ export class UsersService {
         throw new UserNotFoundException();
       }
       throw error;
+    }
+  }
+
+  /**
+   * Replaces a bcrypt or weaker Argon2id hash with a current one. The user just proved they know
+   * the password, which is the only moment it can be re-hashed. A failure here must not block the
+   * login: the old hash keeps working and the next login tries again.
+   */
+  private async upgradeHashIfOutdated(userId: number, storedHash: string, password: string) {
+    if (!this.passwords.needsRehash(storedHash)) {
+      return;
+    }
+
+    try {
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: { password: await this.passwords.hash(password) },
+      });
+    } catch (error) {
+      this.logger.warn(
+        `Could not upgrade the password hash of user ${userId}: ${error instanceof Error ? error.message : String(error)}`,
+      );
     }
   }
 }

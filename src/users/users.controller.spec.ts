@@ -56,12 +56,16 @@ describe('UsersController (HTTP)', () => {
 
       const response = await request(app.getHttpServer())
         .post('/users/register')
-        .send({ email: ' New@Example.com ', password: 'Password123', name: 'New' })
+        .send({
+          email: ' New@Example.com ',
+          password: 'a long and unusual passphrase',
+          name: 'New',
+        })
         .expect(201);
 
       expect(usersService.create).toHaveBeenCalledWith({
         email: 'new@example.com',
-        password: 'Password123',
+        password: 'a long and unusual passphrase',
         name: 'New',
       });
       expect(response.body).not.toHaveProperty('password');
@@ -72,12 +76,16 @@ describe('UsersController (HTTP)', () => {
 
       await request(app.getHttpServer())
         .post('/users/register')
-        .send({ email: 'evil@example.com', password: 'Password123', role: 'ADMIN' })
+        .send({
+          email: 'evil@example.com',
+          password: 'a long and unusual passphrase',
+          role: 'ADMIN',
+        })
         .expect(201);
 
       expect(usersService.create).toHaveBeenCalledWith({
         email: 'evil@example.com',
-        password: 'Password123',
+        password: 'a long and unusual passphrase',
       });
     });
 
@@ -86,7 +94,7 @@ describe('UsersController (HTTP)', () => {
 
       await request(app.getHttpServer())
         .post('/users/register')
-        .send({ email: 'a@example.com', password: 'Password123' })
+        .send({ email: 'a@example.com', password: 'a long and unusual passphrase' })
         .expect(201);
     });
 
@@ -96,7 +104,11 @@ describe('UsersController (HTTP)', () => {
         .send({ email: 'not-an-email', password: 'weak' })
         .expect(400);
 
-      expect(response.body.message).toBe('Invalid request format. Please check your input');
+      expect(response.body.error).toMatchObject({
+        code: 'VALIDATION_FAILED',
+        message: 'Invalid request format. Please check your input',
+      });
+      expect(response.body.error.details).toEqual([{ path: 'email' }, { path: 'password' }]);
       expect(usersService.create).not.toHaveBeenCalled();
     });
   });
@@ -179,7 +191,7 @@ describe('UsersController (HTTP)', () => {
         .set(bearer(tokenFor(1)))
         .expect(404);
 
-      expect(response.body.message).toBe('Resource not found');
+      expect(response.body.error).toEqual({ code: 'NOT_FOUND', message: 'Resource not found' });
     });
 
     it.each(['abc', '0', '1.5', '99999999999'])('rejects the id %p with 400', async (id) => {
@@ -194,10 +206,12 @@ describe('UsersController (HTTP)', () => {
 
   describe('DELETE /users/:id', () => {
     it('forbids deleting another user as a non-admin', async () => {
-      await request(app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .delete('/users/2')
         .set(bearer(tokenFor(1, Role.STUDENT)))
         .expect(403);
+
+      expect(response.body.error.code).toBe('FORBIDDEN');
 
       expect(usersService.delete).not.toHaveBeenCalled();
     });
@@ -244,7 +258,10 @@ describe('UsersController (HTTP)', () => {
         .set(bearer(tokenFor(1)))
         .expect(500);
 
-      expect(response.body.message).toBe('Internal server error');
+      expect(response.body.error).toEqual({
+        code: 'INTERNAL_ERROR',
+        message: 'Internal server error',
+      });
       expect(JSON.stringify(response.body)).not.toContain('authentication failed');
     });
   });

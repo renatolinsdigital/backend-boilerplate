@@ -6,6 +6,7 @@ import {
   passwordSchema,
   userRegistrationSchema,
 } from './users.schemas';
+import { isWeakPassword } from './weak-passwords';
 
 describe('users.schemas', () => {
   describe('emailSchema', () => {
@@ -18,24 +19,42 @@ describe('users.schemas', () => {
     });
   });
 
-  describe('passwordSchema', () => {
-    it('accepts a password meeting the complexity rules', () => {
-      expect(passwordSchema.safeParse('Password123').success).toBe(true);
-    });
-
+  describe('passwordSchema (NIST SP 800-63B-4: length, not composition)', () => {
     it.each([
-      ['too short', 'Pa1'],
-      ['no uppercase', 'password123'],
-      ['no lowercase', 'PASSWORD123'],
-      ['no number', 'PasswordOnly'],
-    ])('rejects a password with %s', (_label, value) => {
-      expect(passwordSchema.safeParse(value).success).toBe(false);
+      'a long and unusual passphrase',
+      'alllowercaseandnothingelse', // no forced upper case, digit or symbol
+      '123456789-ten-words-long',
+      'x'.repeat(14) + 'Q', // exactly 15
+      `${'senha-secreta-'.repeat(18)}!`.slice(0, 256), // 256 characters
+    ])('accepts %p', (value) => {
+      expect(passwordSchema.safeParse(value).success).toBe(true);
     });
 
-    it('rejects passwords longer than 72 bytes (bcrypt silently truncates them)', () => {
-      expect(passwordSchema.safeParse(`Aa1${'x'.repeat(69)}`).success).toBe(true); // 72 bytes
-      expect(passwordSchema.safeParse(`Aa1${'x'.repeat(70)}`).success).toBe(false); // 73 bytes
-      expect(passwordSchema.safeParse(`Aa1${'é'.repeat(36)}`).success).toBe(false); // 75 bytes
+    it('requires at least 15 characters', () => {
+      expect(passwordSchema.safeParse('x'.repeat(14)).success).toBe(false);
+      expect(passwordSchema.safeParse('Password123!').success).toBe(false);
+    });
+
+    it('accepts up to 256 characters and no more', () => {
+      expect(passwordSchema.safeParse('Ab1'.repeat(85) + 'z').success).toBe(true); // 256
+      expect(passwordSchema.safeParse('Ab1'.repeat(85) + 'zz').success).toBe(false); // 257
+    });
+
+    it.each(['passwordpassword', 'aaaaaaaaaaaaaaaa', 'abcabcabcabcabcabc', '123456789012345'])(
+      'rejects the predictable password %p',
+      (value) => {
+        expect(passwordSchema.safeParse(value).success).toBe(false);
+      },
+    );
+  });
+
+  describe('isWeakPassword', () => {
+    it('is case-insensitive', () => {
+      expect(isWeakPassword('PasswordPassword')).toBe(true);
+    });
+
+    it('does not flag a normal passphrase', () => {
+      expect(isWeakPassword('correct horse battery staple!')).toBe(false);
     });
   });
 
@@ -82,12 +101,16 @@ describe('users.schemas', () => {
   });
 
   describe('userRegistrationSchema', () => {
-    const valid = { email: 'User@Example.com', password: 'Password123', name: ' John ' };
+    const valid = {
+      email: 'User@Example.com',
+      password: 'a long and unusual passphrase',
+      name: ' John ',
+    };
 
     it('normalizes the input', () => {
       expect(userRegistrationSchema.parse(valid)).toEqual({
         email: 'user@example.com',
-        password: 'Password123',
+        password: 'a long and unusual passphrase',
         name: 'John',
       });
     });
@@ -100,7 +123,27 @@ describe('users.schemas', () => {
 
     it('requires email and password', () => {
       expect(userRegistrationSchema.safeParse({ email: 'a@b.com' }).success).toBe(false);
-      expect(userRegistrationSchema.safeParse({ password: 'Password123' }).success).toBe(false);
+      expect(userRegistrationSchema.safeParse({ password: valid.password }).success).toBe(false);
+    });
+
+    it('rejects a password that contains the email name', () => {
+      const result = userRegistrationSchema.safeParse({
+        email: 'mariana@example.com',
+        password: 'my-name-is-Mariana-ok',
+      });
+
+      expect(result.success).toBe(false);
+      expect(result.error?.issues[0]?.path).toEqual(['password']);
+    });
+
+    it('does not apply the email-name rule to very short names', () => {
+      expect(
+        userRegistrationSchema.safeParse({
+          ...valid,
+          email: 'ana@example.com',
+          password: 'banana-split-and-cream',
+        }).success,
+      ).toBe(true);
     });
 
     it('rejects an empty or overly long name', () => {

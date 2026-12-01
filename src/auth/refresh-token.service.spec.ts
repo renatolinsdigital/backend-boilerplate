@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { PrismaService } from '../prisma/prisma.service';
@@ -100,14 +99,16 @@ describe('RefreshTokenService', () => {
     it('rejects an unknown token', async () => {
       prisma.refreshToken.findUnique.mockResolvedValue(null);
 
-      await expect(service.consume('nope')).rejects.toThrow(UnauthorizedException);
+      await expect(service.consume('nope')).rejects.toMatchObject({
+        code: 'INVALID_REFRESH_TOKEN',
+      });
       expect(prisma.refreshToken.updateMany).not.toHaveBeenCalled();
     });
 
     it('rejects an expired token without revoking other sessions', async () => {
       prisma.refreshToken.findUnique.mockResolvedValue(stored({ expiresAt: past() }));
 
-      await expect(service.consume('old')).rejects.toThrow(UnauthorizedException);
+      await expect(service.consume('old')).rejects.toMatchObject({ code: 'INVALID_REFRESH_TOKEN' });
       expect(prisma.refreshToken.updateMany).not.toHaveBeenCalled();
     });
 
@@ -115,7 +116,9 @@ describe('RefreshTokenService', () => {
       prisma.refreshToken.findUnique.mockResolvedValue(stored({ revokedAt: past() }));
       prisma.refreshToken.updateMany.mockResolvedValue({ count: 3 });
 
-      await expect(service.consume('replayed')).rejects.toThrow(UnauthorizedException);
+      await expect(service.consume('replayed')).rejects.toMatchObject({
+        code: 'INVALID_REFRESH_TOKEN',
+      });
 
       expect(prisma.refreshToken.updateMany).toHaveBeenCalledWith({
         where: { userId: user.id, revokedAt: null },
@@ -129,7 +132,9 @@ describe('RefreshTokenService', () => {
       prisma.refreshToken.updateMany.mockResolvedValueOnce({ count: 0 });
       prisma.refreshToken.updateMany.mockResolvedValueOnce({ count: 2 });
 
-      await expect(service.consume('raced')).rejects.toThrow(UnauthorizedException);
+      await expect(service.consume('raced')).rejects.toMatchObject({
+        code: 'INVALID_REFRESH_TOKEN',
+      });
 
       expect(prisma.refreshToken.updateMany).toHaveBeenLastCalledWith({
         where: { userId: user.id, revokedAt: null },

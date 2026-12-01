@@ -1,6 +1,7 @@
+import { Logger } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BadRequestException, Logger } from '@nestjs/common';
 import { z } from 'zod';
+import { ApiException, ErrorCode } from '../errors';
 import { ZodValidationPipe } from './zod-validation.pipe';
 
 describe('ZodValidationPipe', () => {
@@ -21,17 +22,25 @@ describe('ZodValidationPipe', () => {
     });
   });
 
-  it('throws a generic BadRequestException without disclosing the rules', () => {
-    expect.assertions(3);
+  it('throws VALIDATION_FAILED, naming the failing fields but not the rules', () => {
+    expect.assertions(5);
 
     try {
-      pipe.transform({ age: '5', name: 'Ann' });
+      pipe.transform({ age: '5' });
     } catch (error) {
-      expect(error).toBeInstanceOf(BadRequestException);
-      expect((error as BadRequestException).message).toBe(
-        'Invalid request format. Please check your input',
-      );
-      expect((error as BadRequestException).message).not.toContain('18');
+      expect(error).toBeInstanceOf(ApiException);
+      const failure = error as ApiException;
+      expect(failure.getStatus()).toBe(400);
+      expect(failure.code).toBe(ErrorCode.VALIDATION_FAILED);
+      expect(failure.details).toEqual([{ path: 'age' }, { path: 'name' }]);
+      expect(failure.message).not.toContain('18');
     }
+  });
+
+  it('logs the detailed issues at debug level only', () => {
+    const debug = vi.spyOn(Logger.prototype, 'debug');
+
+    expect(() => pipe.transform({ age: '5', name: 'Ann' })).toThrow();
+    expect(debug).toHaveBeenCalledWith(expect.stringContaining('"minimum":18'));
   });
 });

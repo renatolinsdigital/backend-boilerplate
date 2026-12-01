@@ -1,4 +1,3 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ArgumentsHost,
   BadRequestException,
@@ -8,8 +7,12 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { AllExceptionsFilter } from './all-exceptions.filter';
+import { ApiException } from './api.exception';
+import { ErrorCode } from './error-codes';
+import { UserNotFoundException } from './user-not-found.exception';
 
 describe('AllExceptionsFilter', () => {
   const filter = new AllExceptionsFilter();
@@ -23,7 +26,7 @@ describe('AllExceptionsFilter', () => {
     }),
   } as unknown as ArgumentsHost;
 
-  const lastBody = () => json.mock.calls.at(-1)?.[0] as Record<string, unknown>;
+  const lastBody = () => json.mock.calls.at(-1)?.[0] as { error: Record<string, unknown> };
 
   beforeEach(() => {
     vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
@@ -36,41 +39,74 @@ describe('AllExceptionsFilter', () => {
     status.mockClear();
   });
 
-  it('passes HttpException status and message through', () => {
+  it('answers every failure with the single { error: { code, message } } shape', () => {
     filter.catch(new NotFoundException('Resource not found'), host);
 
-    expect(status).toHaveBeenCalledWith(404);
-    expect(lastBody()).toMatchObject({
-      statusCode: 404,
-      message: 'Resource not found',
-      error: 'Not Found',
-      path: '/users/1',
-      method: 'GET',
+    expect(Object.keys(lastBody())).toEqual(['error']);
+    expect(lastBody().error).toEqual({ code: 'NOT_FOUND', message: 'Resource not found' });
+  });
+
+  describe('ApiException', () => {
+    it('keeps its own status, code and message', () => {
+      filter.catch(
+        new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.INVALID_CREDENTIALS, 'Nope'),
+        host,
+      );
+
+      expect(status).toHaveBeenCalledWith(401);
+      expect(lastBody().error).toEqual({ code: 'INVALID_CREDENTIALS', message: 'Nope' });
     });
-    expect(lastBody().timestamp).toEqual(expect.any(String));
+
+    it('includes details only when it has some', () => {
+      filter.catch(
+        new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED, 'Bad', [
+          { path: 'email' },
+        ]),
+        host,
+      );
+
+      expect(lastBody().error.details).toEqual([{ path: 'email' }]);
+    });
+
+    it('UserNotFoundException is a generic 404 NOT_FOUND', () => {
+      filter.catch(new UserNotFoundException(), host);
+
+      expect(status).toHaveBeenCalledWith(404);
+      expect(lastBody().error).toEqual({ code: 'NOT_FOUND', message: 'Resource not found' });
+    });
   });
 
-  it('uses the standard status name for exceptions created with a plain string', () => {
-    filter.catch(new ForbiddenException('Access denied to this resource'), host);
+  describe('other HttpException', () => {
+    it.each([
+      [new BadRequestException('x'), 400, 'BAD_REQUEST'],
+      [new ForbiddenException('x'), 403, 'FORBIDDEN'],
+      [new HttpException('Too many', HttpStatus.TOO_MANY_REQUESTS), 429, 'RATE_LIMITED'],
+      [new HttpException('Down', HttpStatus.BAD_GATEWAY), 502, 'INTERNAL_ERROR'],
+      [new HttpException('Teapot', HttpStatus.I_AM_A_TEAPOT), 418, 'HTTP_ERROR'],
+    ])('derives the code from the status (%#)', (exception, expectedStatus, expectedCode) => {
+      filter.catch(exception, host);
 
-    expect(lastBody()).toMatchObject({ statusCode: 403, error: 'Forbidden' });
+      expect(status).toHaveBeenCalledWith(expectedStatus);
+      expect(lastBody().error.code).toBe(expectedCode);
+    });
+
+    it('joins a list of messages into one string', () => {
+      filter.catch(new BadRequestException({ message: ['a', 'b'] }), host);
+
+      expect(lastBody().error.message).toBe('a, b');
+    });
   });
 
-  it('handles an HttpException built with a plain string and a custom status', () => {
-    filter.catch(new HttpException('Teapot', HttpStatus.I_AM_A_TEAPOT), host);
-
-    expect(lastBody()).toMatchObject({ statusCode: 418, message: 'Teapot' });
-  });
-
-  it('maps ZodError to a generic 400', () => {
-    const { error } = z.object({ a: z.string() }).safeParse({});
+  it('maps ZodError to a generic 400 that names the failing fields, not the rules', () => {
+    const { error } = z.object({ a: z.string(), b: z.number().min(5) }).safeParse({ b: 1 });
 
     filter.catch(error, host);
 
     expect(status).toHaveBeenCalledWith(400);
-    expect(lastBody()).toMatchObject({
+    expect(lastBody().error).toEqual({
+      code: 'VALIDATION_FAILED',
       message: 'Invalid request format. Please check your input',
-      error: 'Bad Request',
+      details: [{ path: 'a' }, { path: 'b' }],
     });
   });
 
@@ -80,11 +116,7 @@ describe('AllExceptionsFilter', () => {
     filter.catch(new Error(secret), host);
 
     expect(status).toHaveBeenCalledWith(500);
-    expect(lastBody()).toMatchObject({
-      statusCode: 500,
-      message: 'Internal server error',
-      error: 'Internal Server Error',
-    });
+    expect(lastBody().error).toEqual({ code: 'INTERNAL_ERROR', message: 'Internal server error' });
     expect(JSON.stringify(lastBody())).not.toContain('db.internal');
   });
 
@@ -92,7 +124,7 @@ describe('AllExceptionsFilter', () => {
     filter.catch('boom', host);
 
     expect(status).toHaveBeenCalledWith(500);
-    expect(lastBody().message).toBe('Internal server error');
+    expect(lastBody().error.code).toBe('INTERNAL_ERROR');
   });
 
   it('logs the real error server-side for 5xx and a warning for 4xx', () => {
@@ -103,6 +135,6 @@ describe('AllExceptionsFilter', () => {
     expect(error).toHaveBeenCalledWith(expect.stringContaining('db exploded'), expect.any(String));
 
     filter.catch(new BadRequestException('nope'), host);
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('400'));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('400 BAD_REQUEST'));
   });
 });

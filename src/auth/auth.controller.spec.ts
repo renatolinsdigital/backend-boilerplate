@@ -1,10 +1,10 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { INestApplication, UnauthorizedException } from '@nestjs/common';
+import { HttpStatus, INestApplication } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { AllExceptionsFilter, AuthGuard } from '../common';
+import { AllExceptionsFilter, ApiException, AuthGuard, ErrorCode } from '../common';
 import { Role } from '../prisma/client';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
@@ -66,19 +66,32 @@ describe('AuthController (HTTP)', () => {
         .send({ email: 'nope' })
         .expect(400);
 
-      expect(response.body.message).toBe('Invalid request format. Please check your input');
+      expect(response.body.error).toMatchObject({
+        code: 'VALIDATION_FAILED',
+        message: 'Invalid request format. Please check your input',
+        details: [{ path: 'email' }, { path: 'password' }],
+      });
       expect(authService.login).not.toHaveBeenCalled();
     });
 
     it('returns 401 for bad credentials', async () => {
-      authService.login.mockRejectedValue(new UnauthorizedException('Invalid email or password'));
+      authService.login.mockRejectedValue(
+        new ApiException(
+          HttpStatus.UNAUTHORIZED,
+          ErrorCode.INVALID_CREDENTIALS,
+          'Invalid email or password',
+        ),
+      );
 
       const response = await request(app.getHttpServer())
         .post('/auth/login')
         .send({ email: 'a@b.com', password: 'wrong' })
         .expect(401);
 
-      expect(response.body.message).toBe('Invalid email or password');
+      expect(response.body.error).toEqual({
+        code: 'INVALID_CREDENTIALS',
+        message: 'Invalid email or password',
+      });
     });
   });
 
@@ -103,7 +116,11 @@ describe('AuthController (HTTP)', () => {
 
     it('returns 401 when the refresh token is rejected', async () => {
       authService.refresh.mockRejectedValue(
-        new UnauthorizedException('Invalid or expired refresh token'),
+        new ApiException(
+          HttpStatus.UNAUTHORIZED,
+          ErrorCode.INVALID_REFRESH_TOKEN,
+          'Invalid or expired refresh token',
+        ),
       );
 
       const response = await request(app.getHttpServer())
@@ -111,7 +128,7 @@ describe('AuthController (HTTP)', () => {
         .send({ refresh_token: 'reused' })
         .expect(401);
 
-      expect(response.body.message).toBe('Invalid or expired refresh token');
+      expect(response.body.error.code).toBe('INVALID_REFRESH_TOKEN');
     });
   });
 

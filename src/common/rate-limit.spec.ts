@@ -54,10 +54,8 @@ describe('rate limiting', () => {
 
     const response = await hit('/limited/plain').expect(429);
 
-    expect(response.body).toMatchObject({
-      statusCode: 429,
-      message: RATE_LIMIT_MESSAGE,
-      error: 'Too Many Requests',
+    expect(response.body).toEqual({
+      error: { code: 'RATE_LIMITED', message: RATE_LIMIT_MESSAGE },
     });
   });
 

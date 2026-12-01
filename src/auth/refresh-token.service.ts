@@ -1,12 +1,18 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash, randomBytes } from 'crypto';
+import { ApiException, ErrorCode } from '../common/errors';
 import type { Environment } from '../config';
 import { PrismaService } from '../prisma/prisma.service';
 
 const TOKEN_BYTES = 48;
 const DAY_MS = 24 * 60 * 60 * 1000;
-const INVALID_TOKEN_MESSAGE = 'Invalid or expired refresh token';
+const invalidRefreshToken = () =>
+  new ApiException(
+    HttpStatus.UNAUTHORIZED,
+    ErrorCode.INVALID_REFRESH_TOKEN,
+    'Invalid or expired refresh token',
+  );
 
 /** Refresh tokens are random (high entropy), so a fast hash is enough to protect them at rest. */
 export function hashRefreshToken(token: string): string {
@@ -59,17 +65,17 @@ export class RefreshTokenService {
     });
 
     if (!stored) {
-      throw new UnauthorizedException(INVALID_TOKEN_MESSAGE);
+      throw invalidRefreshToken();
     }
 
     if (stored.revokedAt) {
       // Reuse of a rotated token: assume it leaked and end all sessions of this user
       await this.revokeAllForUser(stored.userId);
-      throw new UnauthorizedException(INVALID_TOKEN_MESSAGE);
+      throw invalidRefreshToken();
     }
 
     if (stored.expiresAt <= new Date()) {
-      throw new UnauthorizedException(INVALID_TOKEN_MESSAGE);
+      throw invalidRefreshToken();
     }
 
     // Atomic compare-and-set: only one concurrent request can consume a given token
@@ -80,7 +86,7 @@ export class RefreshTokenService {
 
     if (count !== 1) {
       await this.revokeAllForUser(stored.userId);
-      throw new UnauthorizedException(INVALID_TOKEN_MESSAGE);
+      throw invalidRefreshToken();
     }
 
     return stored.user;

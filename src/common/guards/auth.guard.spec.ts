@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
+import { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { Public } from '../decorators';
+import { ApiException } from '../errors';
 import { AuthGuard } from './auth.guard';
 
 describe('AuthGuard', () => {
@@ -67,9 +68,9 @@ describe('AuthGuard', () => {
     ['raw token without scheme', 'valid.token'],
     ['another scheme', 'Basic dXNlcjpwYXNz'],
   ])('rejects %s', async (_label, header) => {
-    await expect(guard.canActivate(contextFor(header).context)).rejects.toThrow(
-      UnauthorizedException,
-    );
+    await expect(guard.canActivate(contextFor(header).context)).rejects.toMatchObject({
+      code: 'UNAUTHORIZED',
+    });
     expect(jwtService.verifyAsync).not.toHaveBeenCalled();
   });
 
@@ -78,7 +79,8 @@ describe('AuthGuard', () => {
 
     const attempt = guard.canActivate(contextFor('Bearer expired.token').context);
 
-    await expect(attempt).rejects.toThrow(UnauthorizedException);
+    await expect(attempt).rejects.toThrow(ApiException);
+    await expect(attempt).rejects.toMatchObject({ code: 'INVALID_TOKEN' });
     await expect(attempt).rejects.toThrow('Invalid or expired token');
   });
 
@@ -105,7 +107,7 @@ describe('AuthGuard', () => {
         handler: 'privateHandler',
       });
 
-      await expect(guard.canActivate(context)).rejects.toThrow(UnauthorizedException);
+      await expect(guard.canActivate(context)).rejects.toThrow(ApiException);
     });
   });
 });

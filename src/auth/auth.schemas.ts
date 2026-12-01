@@ -6,7 +6,7 @@ export const loginSchema = z.object({
   password: z
     .string()
     .min(1, { message: 'Password is required' })
-    .max(128)
+    .max(256)
     .meta({ example: 'Password123' }),
 });
 

@@ -6,27 +6,38 @@ import {
   HttpStatus,
   Logger,
 } from '@nestjs/common';
-import { STATUS_CODES } from 'http';
 import type { Request, Response } from 'express';
 import { ZodError } from 'zod';
+import { ApiException } from './api.exception';
+import { ErrorCode, ErrorDetail, ErrorResponse } from './error-codes';
 
 interface NormalizedError {
   status: number;
-  message: string | string[];
-  error: string;
+  code: string;
+  message: string;
+  details?: ErrorDetail[];
 }
 
 const INVALID_REQUEST_MESSAGE = 'Invalid request format. Please check your input';
 const INTERNAL_ERROR_MESSAGE = 'Internal server error';
 
+// Code for an HttpException that does not carry one of its own (Nest built-ins, the throttler)
+const CODE_BY_STATUS: Record<number, string> = {
+  [HttpStatus.BAD_REQUEST]: 'BAD_REQUEST',
+  [HttpStatus.UNAUTHORIZED]: ErrorCode.UNAUTHORIZED,
+  [HttpStatus.FORBIDDEN]: ErrorCode.FORBIDDEN,
+  [HttpStatus.NOT_FOUND]: ErrorCode.NOT_FOUND,
+  [HttpStatus.CONFLICT]: 'CONFLICT',
+  [HttpStatus.TOO_MANY_REQUESTS]: ErrorCode.RATE_LIMITED,
+};
+
 /**
- * Single global filter that produces the API's error shape:
- * { statusCode, message, error, timestamp, path, method }
+ * The single global filter. Every failing response is `{ error: { code, message, details? } }`.
  *
- * - HttpException: status and message are passed through (they are written by us on purpose).
- * - ZodError: generic 400, rules are not disclosed.
- * - Anything else (Prisma, driver, programming errors): generic 500. The real error is only
- *   logged, never sent to the client.
+ * - ApiException: its own status, code and message (written by us on purpose).
+ * - Other HttpException: status and message pass through, the code comes from the status.
+ * - ZodError: a generic 400 that names the failing fields, not the rules.
+ * - Anything else (Prisma, driver, bugs): a generic 500. The real error is only logged.
  */
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -37,51 +48,71 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();
 
-    const { status, message, error } = this.normalize(exception);
-    this.log(exception, { status, message, error }, request);
+    const normalized = this.normalize(exception);
+    this.log(exception, normalized, request);
 
-    response.status(status).json({
-      statusCode: status,
-      message,
-      error,
-      timestamp: new Date().toISOString(),
-      path: request.url,
-      method: request.method,
-    });
+    const body: ErrorResponse = {
+      error: {
+        code: normalized.code,
+        message: normalized.message,
+        ...(normalized.details ? { details: normalized.details } : {}),
+      },
+    };
+
+    response.status(normalized.status).json(body);
   }
 
   private normalize(exception: unknown): NormalizedError {
+    if (exception instanceof ApiException) {
+      return {
+        status: exception.getStatus(),
+        code: exception.code,
+        message: exception.message,
+        details: exception.details,
+      };
+    }
+
     if (exception instanceof HttpException) {
       const status = exception.getStatus();
       const body = exception.getResponse();
-      const details = typeof body === 'object' ? (body as Record<string, unknown>) : {};
+      const message =
+        typeof body === 'object' && body !== null && 'message' in body
+          ? (body as { message: string | string[] }).message
+          : exception.message;
 
       return {
         status,
-        message:
-          typeof body === 'string'
-            ? body
-            : ((details.message as string | string[] | undefined) ?? exception.message),
-        error: (details.error as string | undefined) ?? STATUS_CODES[status] ?? 'Error',
+        code: this.codeFor(status),
+        message: Array.isArray(message) ? message.join(', ') : message,
       };
     }
 
     if (exception instanceof ZodError) {
       return {
         status: HttpStatus.BAD_REQUEST,
+        code: ErrorCode.VALIDATION_FAILED,
         message: INVALID_REQUEST_MESSAGE,
-        error: STATUS_CODES[HttpStatus.BAD_REQUEST] as string,
+        details: [...new Set(exception.issues.map((issue) => issue.path.join('.')))].map(
+          (path) => ({ path }),
+        ),
       };
     }
 
     return {
       status: HttpStatus.INTERNAL_SERVER_ERROR,
+      code: ErrorCode.INTERNAL_ERROR,
       message: INTERNAL_ERROR_MESSAGE,
-      error: STATUS_CODES[HttpStatus.INTERNAL_SERVER_ERROR] as string,
     };
   }
 
-  private log(exception: unknown, { status, message, error }: NormalizedError, request: Request) {
+  private codeFor(status: number): string {
+    return (
+      CODE_BY_STATUS[status] ??
+      (status >= HttpStatus.INTERNAL_SERVER_ERROR ? ErrorCode.INTERNAL_ERROR : 'HTTP_ERROR')
+    );
+  }
+
+  private log(exception: unknown, { status, code, message }: NormalizedError, request: Request) {
     const route = `${request.method} ${request.url}`;
 
     if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
@@ -91,6 +122,6 @@ export class AllExceptionsFilter implements ExceptionFilter {
       return;
     }
 
-    this.logger.warn(`${status} ${error}: ${String(message)} - ${route}`);
+    this.logger.warn(`${status} ${code}: ${message} - ${route}`);
   }
 }

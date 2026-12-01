@@ -4,9 +4,14 @@
  */
 
 import { z } from 'zod';
+import { isWeakPassword } from './weak-passwords';
 
-// bcrypt only uses the first 72 bytes of a password and silently ignores the rest
-const BCRYPT_MAX_PASSWORD_BYTES = 72;
+// NIST SP 800-63B-4: length matters, composition rules do not. 15 is the minimum when the
+// password is the only factor; accept long passphrases.
+const MIN_PASSWORD_LENGTH = 15;
+const MAX_PASSWORD_LENGTH = 256;
+// An email's local part shorter than this would block too many passwords by accident
+const MIN_EMAIL_PART_LENGTH = 4;
 // Largest value of a PostgreSQL `integer` column (the type of User.id)
 const MAX_INT4 = 2_147_483_647;
 
@@ -22,22 +27,17 @@ export const emailSchema = z
   .meta({ format: 'email', example: 'user@example.com' });
 
 /**
- * Password complexity (medium level):
- * - 8 characters minimum, 72 bytes maximum
- * - at least one uppercase letter, one lowercase letter and one number
+ * Password policy (NIST SP 800-63B-4): 15 to 256 characters, no composition rules (no forced
+ * upper case, digit or symbol), and not on the weak list. Hashing has no length limit of its own.
  */
 export const passwordSchema = z
   .string()
-  .min(8, { message: 'Password must be at least 8 characters long' })
-  .regex(/[A-Z]/, { message: 'Password must contain at least one uppercase letter' })
-  .regex(/[a-z]/, { message: 'Password must contain at least one lowercase letter' })
-  .regex(/[0-9]/, { message: 'Password must contain at least one number' })
-  .refine((value) => Buffer.byteLength(value, 'utf8') <= BCRYPT_MAX_PASSWORD_BYTES, {
-    message: `Password must be at most ${BCRYPT_MAX_PASSWORD_BYTES} bytes long`,
-  })
+  .min(MIN_PASSWORD_LENGTH, { message: 'Password must be at least 15 characters long' })
+  .max(MAX_PASSWORD_LENGTH, { message: 'Password must be at most 256 characters long' })
+  .refine((value) => !isWeakPassword(value), { message: 'Password is too common or predictable' })
   .meta({
-    example: 'Password123',
-    description: 'Min 8 chars, must include uppercase, lowercase, and number',
+    example: 'correct horse battery staple',
+    description: '15 to 256 characters. Length matters, not symbols: a passphrase works well.',
   });
 
 /**
@@ -73,11 +73,26 @@ export const paginationSchema = z.object({
  * `role` is intentionally NOT accepted: new users always get the database default (GUEST).
  * Unknown keys are stripped, so a client-sent `role` is ignored.
  */
-export const userRegistrationSchema = z.object({
-  email: emailSchema,
-  password: passwordSchema,
-  name: z.string().trim().min(1).max(100).meta({ example: 'John Doe' }).optional(),
-});
+export const userRegistrationSchema = z
+  .object({
+    email: emailSchema,
+    password: passwordSchema,
+    name: z.string().trim().min(1).max(100).meta({ example: 'John Doe' }).optional(),
+  })
+  .superRefine((data, context) => {
+    const localPart = data.email.split('@')[0] ?? '';
+
+    if (
+      localPart.length >= MIN_EMAIL_PART_LENGTH &&
+      data.password.toLowerCase().includes(localPart)
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['password'],
+        message: 'Password must not contain your email name',
+      });
+    }
+  });
 
 export type UserRegistrationDto = z.infer<typeof userRegistrationSchema>;
 export type PaginationQuery = z.infer<typeof paginationSchema>;

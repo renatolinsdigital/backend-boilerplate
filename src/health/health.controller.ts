@@ -1,10 +1,11 @@
 import { Controller, Get, HttpStatus, Logger, Res } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { SkipThrottle } from '@nestjs/throttler';
 import type { Response } from 'express';
-import { APP_VERSION, Public } from './common';
-import type { Environment } from './config';
-import { PrismaService } from './prisma/prisma.service';
+import { APP_VERSION, Public } from '../common';
+import type { Environment } from '../config';
+import { PrismaService } from '../prisma/prisma.service';
 
 type DatabaseStatus = 'connected' | 'error';
 
@@ -32,19 +33,62 @@ function formatUptime(totalSeconds: number): string {
   return parts.join(' ');
 }
 
+/**
+ * Probes are public and never rate limited: an orchestrator calls them all day from one IP.
+ *
+ * - GET /health  liveness: the process is up. Checks no dependency, so a database outage does
+ *                not make the platform restart a healthy API.
+ * - GET /ready   readiness: the API can serve traffic (the database answers). 503 otherwise, so
+ *                the platform stops routing requests to this instance without killing it.
+ * - GET /        a human-friendly status page with uptime and environment.
+ */
 @Public()
+@SkipThrottle()
 @ApiTags('Health')
 @Controller()
-export class AppController {
-  private readonly logger = new Logger(AppController.name);
+export class HealthController {
+  private readonly logger = new Logger(HealthController.name);
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService<Environment, true>,
   ) {}
 
+  @Get('health')
+  @ApiOperation({ summary: 'Liveness probe: the process is running' })
+  @ApiResponse({
+    status: 200,
+    schema: {
+      type: 'object',
+      properties: {
+        status: { type: 'string', example: 'ok' },
+        version: { type: 'string', example: '1.0.0' },
+      },
+    },
+  })
+  liveness() {
+    return { status: 'ok', version: APP_VERSION };
+  }
+
+  @Get('ready')
+  @ApiOperation({ summary: 'Readiness probe: the database answers' })
+  @ApiResponse({ status: 200, description: 'Ready to serve traffic' })
+  @ApiResponse({ status: 503, description: 'Not ready: the database is unreachable' })
+  async readiness(@Res({ passthrough: true }) response: Response) {
+    const database = await this.checkDatabase();
+
+    if (database !== 'connected') {
+      response.status(HttpStatus.SERVICE_UNAVAILABLE);
+    }
+
+    return {
+      status: database === 'connected' ? 'ready' : 'not_ready',
+      services: { database },
+    };
+  }
+
   @Get()
-  @ApiOperation({ summary: 'API health check' })
+  @ApiOperation({ summary: 'API status: uptime, version, environment and database' })
   @ApiResponse({
     status: 200,
     description: 'API and database are healthy',
@@ -70,10 +114,9 @@ export class AppController {
     status: 503,
     description: 'The API is running but the database is unreachable (same body, status "error")',
   })
-  async getHealthStatus(@Res({ passthrough: true }) response: Response) {
+  async status(@Res({ passthrough: true }) response: Response) {
     const database = await this.checkDatabase();
 
-    // Non-2xx lets load balancers and orchestrators detect an unhealthy instance
     if (database !== 'connected') {
       response.status(HttpStatus.SERVICE_UNAVAILABLE);
     }

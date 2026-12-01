@@ -1,6 +1,6 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import type { JwtPayload } from '../common';
+import { ApiException, ErrorCode, type JwtPayload } from '../common';
 import type { User } from '../prisma/client';
 import { UsersService } from '../users/users.service';
 import { RefreshTokenService } from './refresh-token.service';
@@ -19,7 +19,11 @@ export class AuthService {
     const user = await this.usersService.validateUser(email, password);
 
     if (!user) {
-      throw new UnauthorizedException('Invalid email or password');
+      throw new ApiException(
+        HttpStatus.UNAUTHORIZED,
+        ErrorCode.INVALID_CREDENTIALS,
+        'Invalid email or password',
+      );
     }
 
     return this.createSession(user);

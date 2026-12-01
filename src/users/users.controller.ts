@@ -1,13 +1,4 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  ForbiddenException,
-  Get,
-  Param,
-  Post,
-  Query,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpStatus, Param, Post, Query } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -18,8 +9,10 @@ import {
 } from '@nestjs/swagger';
 import { Role } from '../prisma/client';
 import {
+  ApiException,
   AuthRateLimit,
   CurrentUser,
+  ErrorCode,
   JwtPayload,
   Public,
   UserNotFoundException,
@@ -109,7 +102,11 @@ export class UsersController {
     const isAdmin = currentUser.role === Role.ADMIN;
 
     if (!isAdmin && currentUser.sub !== id) {
-      throw new ForbiddenException('Access denied to this resource');
+      throw new ApiException(
+        HttpStatus.FORBIDDEN,
+        ErrorCode.FORBIDDEN,
+        'Access denied to this resource',
+      );
     }
 
     await this.usersService.delete(id);
