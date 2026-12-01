@@ -53,18 +53,17 @@ The project validates with Zod through `ZodValidationPipe`, and the DTO types ar
 - Prometheus metrics
 - Track response times and request rates
 
-## Development Guidelines
+## Adding an Endpoint
 
-When adding features:
+1. **Validate:** Zod schema + `ZodValidationPipe` on the body, params and query. Never trust the TypeScript type of `@Body()`.
+2. **Protect:** routes require a token by default. Add `@Public()` only if it must be anonymous, and `@AuthRateLimit()` if it handles credentials.
+3. **Authorize:** a valid token is not permission. Check role or ownership, and test the "wrong user" case.
+4. **Never trust the client** for role, ids or flags, and never return secrets (the Prisma `omit` default hides `password`).
+5. **Fail generically:** throw an HTTP/domain exception (e.g. `UserNotFoundException`). No `try/catch` just to rethrow; the global filter formats errors and hides internals.
+6. **Document:** `@ZodApiBody(schema)` plus `@ApiResponse`s. New environment variables go in `src/config/env.validation.ts`, never straight from `process.env`.
+7. **Test over HTTP** (401, 403, 400 and the happy path), then run the [full check](lessons_learned.md#the-full-check).
 
-- Follow NestJS module pattern
-- Add tests for new code
-- Update Swagger documentation
-- Keep TypeScript `strict` happy (no `any`, narrow `unknown`)
-- Validate all inputs with `ZodValidationPipe`
-- Throw domain exceptions (e.g. `UserNotFoundException`); the global filter formats them
-- Add new environment variables to `src/config/env.validation.ts`
-- Protect routes with guards
+Past mistakes behind each step are in [Lessons Learned](lessons_learned.md).
 
 ## Resources
 

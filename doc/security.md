@@ -179,6 +179,8 @@ The application uses intentionally generic error messages to avoid information d
 
 ## Security Checklist
 
+A rule without a test is a wish. [Lessons Learned](lessons_learned.md#security) lists the mistake behind each rule and what catches it (a test, CI, or only you).
+
 **Implemented:**
 
 - ✅ Password hashing (bcrypt, 10 rounds) with a 72-byte limit

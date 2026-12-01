@@ -68,9 +68,17 @@ npm run build         # Production build
 - Runs the type-check for the whole project
 - Prevents commits with lint or type errors
 
+## Before You Push
+
+```bash
+npm run lint && npm run format:check && npm run typecheck && npm test && npm run build
+```
+
+Changed dependencies or config? Prove it from a clean install ([the full check](lessons_learned.md#the-full-check)). The pull request template has the rest of the checklist.
+
 ## CI
 
-`.github/workflows/ci.yml` runs on every push to `master` and on pull requests: lint, format check, type-check, tests and build.
+`.github/workflows/ci.yml` runs on every push to `master` and on pull requests: lint, format check, type-check, tests, build, and a check that `dist/main.js` exists (that is what `npm start` runs).
 
 ## Configuration
 

@@ -78,7 +78,7 @@ Sign test tokens with the `JwtService` from the testing module (see `users.contr
 ## Best Practices
 
 - Use descriptive test names
-- Test edge cases and errors, and security rules (e.g. a client-sent `role` is ignored)
+- Test edge cases and errors. Every security rule needs a test that fails when the rule is broken (e.g. a client-sent `role` is ignored)
 - Reset mocks after each test: `afterEach(() => jest.resetAllMocks())`
 - Mock external dependencies (database, APIs)
 - Keep tests fast and isolated

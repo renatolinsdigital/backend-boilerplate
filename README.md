@@ -87,6 +87,7 @@ npm run prisma:deploy   # Apply migrations in production
 - **[Logging](doc/logging.md)** - Winston logging with daily rotation
 - **[Security](doc/security.md)** - Authentication, password hashing, CORS
 - **[Validation](doc/zod_validation.md)** - Zod schema validation
-- **[Code Quality](doc/code_quality.md)** - Linting, formatting, git hooks
+- **[Code Quality](doc/code_quality.md)** - Linting, formatting, git hooks, CI
+- **[Lessons Learned](doc/lessons_learned.md)** - Mistakes already made and the rule that prevents each one (read before contributing)
 - **[Modules](doc/modules.md)** - Application module structure
 - **[Extending](doc/extending.md)** - Adding new features

@@ -145,4 +145,10 @@ npm run prisma:generate
 npm run prisma:migrate
 ```
 
+**`npm run lint` fails with "Delete `␍`":** the files have Windows (CRLF) line endings. The repo enforces LF through `.gitattributes`; re-checkout the files or run `npm run format`.
+
+**`npm start` cannot find `dist/main.js`:** build first with `npm run build` (`npm start` runs the build output, `npm run dev` doesn't need it).
+
+**Prisma says the datasource URL is missing or ignores your config:** `prisma.config.ts` must stay in the project root; Prisma does not look for it anywhere else.
+
 **Getting 429 Too Many Requests locally:** login, register and refresh allow 10 requests per minute per IP. Wait a minute (restarting the server also resets the counters).

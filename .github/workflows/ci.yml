@@ -31,3 +31,6 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+      # `npm start` runs dist/main.js: fail here if the build layout ever changes (see doc/lessons_learned.md)
+      - run: test -f dist/main.js
