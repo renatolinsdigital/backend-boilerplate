@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
 import { Prisma, Role } from '../prisma/client';
@@ -6,7 +7,7 @@ import { UserNotFoundException } from '../common';
 import { PrismaService } from '../prisma/prisma.service';
 import { UsersService } from './users.service';
 
-jest.mock('bcryptjs');
+vi.mock('bcryptjs');
 
 describe('UsersService', () => {
   let service: UsersService;
@@ -29,11 +30,11 @@ describe('UsersService', () => {
 
   const mockPrismaService = {
     user: {
-      findUnique: jest.fn(),
-      create: jest.fn(),
-      findMany: jest.fn(),
-      count: jest.fn(),
-      delete: jest.fn(),
+      findUnique: vi.fn(),
+      create: vi.fn(),
+      findMany: vi.fn(),
+      count: vi.fn(),
+      delete: vi.fn(),
     },
   };
 
@@ -53,7 +54,7 @@ describe('UsersService', () => {
   });
 
   afterEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
   });
 
   it('should be defined', () => {
@@ -112,7 +113,7 @@ describe('UsersService', () => {
       };
 
       const hashedPassword = 'hashed_Password123';
-      (bcrypt.hash as jest.Mock).mockResolvedValue(hashedPassword);
+      (bcrypt.hash as Mock).mockResolvedValue(hashedPassword);
       mockPrismaService.user.create.mockResolvedValue({ ...mockUser, ...createData });
 
       await service.create(createData);
@@ -129,7 +130,7 @@ describe('UsersService', () => {
     });
 
     it('should leave the role undefined so the database default (GUEST) applies', async () => {
-      (bcrypt.hash as jest.Mock).mockResolvedValue('hashedPassword');
+      (bcrypt.hash as Mock).mockResolvedValue('hashedPassword');
       mockPrismaService.user.create.mockResolvedValue({ ...mockUser, role: Role.GUEST });
 
       await service.create({ email: 'guest@example.com', password: 'Password123' });
@@ -140,7 +141,7 @@ describe('UsersService', () => {
     });
 
     it('should throw a generic BadRequestException when the email is already registered', async () => {
-      (bcrypt.hash as jest.Mock).mockResolvedValue('hashedPassword');
+      (bcrypt.hash as Mock).mockResolvedValue('hashedPassword');
       mockPrismaService.user.create.mockRejectedValue(prismaError('P2002'));
 
       const attempt = service.create({ email: 'taken@example.com', password: 'Password123' });
@@ -151,7 +152,7 @@ describe('UsersService', () => {
 
     it('should rethrow unexpected errors untouched', async () => {
       const error = new Error('connection lost');
-      (bcrypt.hash as jest.Mock).mockResolvedValue('hashedPassword');
+      (bcrypt.hash as Mock).mockResolvedValue('hashedPassword');
       mockPrismaService.user.create.mockRejectedValue(error);
 
       await expect(
@@ -163,7 +164,7 @@ describe('UsersService', () => {
   describe('validateUser', () => {
     it('should return user without password when credentials are valid', async () => {
       mockPrismaService.user.findUnique.mockResolvedValue(mockUser);
-      (bcrypt.compare as jest.Mock).mockResolvedValue(true);
+      (bcrypt.compare as Mock).mockResolvedValue(true);
 
       const result = await service.validateUser('test@example.com', 'Password123');
 
@@ -178,7 +179,7 @@ describe('UsersService', () => {
 
     it('should return null when user not found, still comparing against a dummy hash', async () => {
       mockPrismaService.user.findUnique.mockResolvedValue(null);
-      (bcrypt.compare as jest.Mock).mockResolvedValue(false);
+      (bcrypt.compare as Mock).mockResolvedValue(false);
 
       const result = await service.validateUser('notfound@example.com', 'Password123');
 
@@ -189,7 +190,7 @@ describe('UsersService', () => {
 
     it('should return null when password is incorrect', async () => {
       mockPrismaService.user.findUnique.mockResolvedValue(mockUser);
-      (bcrypt.compare as jest.Mock).mockResolvedValue(false);
+      (bcrypt.compare as Mock).mockResolvedValue(false);
 
       const result = await service.validateUser('test@example.com', 'wrongpassword');
 

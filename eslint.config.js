@@ -33,7 +33,7 @@ module.exports = [
         tsconfigRootDir: __dirname,
         sourceType: 'module',
       },
-      globals: { ...globals.node, ...globals.jest },
+      globals: { ...globals.node },
     },
     plugins: {
       '@typescript-eslint': typescriptEslint,
@@ -56,6 +56,22 @@ module.exports = [
     files: ['**/*.spec.ts'],
     rules: {
       '@typescript-eslint/no-explicit-any': 'off',
+    },
+  },
+  {
+    files: ['**/*.mjs'],
+    languageOptions: {
+      sourceType: 'module',
+      globals: { ...globals.node },
+    },
+    plugins: {
+      prettier: prettierPlugin,
+    },
+    rules: {
+      ...prettierConfig.rules,
+      'no-undef': 'error',
+      'no-unused-vars': unusedVarsRule,
+      'prettier/prettier': ['error', {}, { usePrettierrc: true }],
     },
   },
   {

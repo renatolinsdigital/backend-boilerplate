@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
@@ -9,10 +10,10 @@ describe('RefreshTokenService', () => {
 
   const prisma = {
     refreshToken: {
-      create: jest.fn(),
-      deleteMany: jest.fn(),
-      findUnique: jest.fn(),
-      updateMany: jest.fn(),
+      create: vi.fn(),
+      deleteMany: vi.fn(),
+      findUnique: vi.fn(),
+      updateMany: vi.fn(),
     },
   };
 
@@ -41,7 +42,7 @@ describe('RefreshTokenService', () => {
     service = module.get(RefreshTokenService);
   });
 
-  afterEach(() => jest.resetAllMocks());
+  afterEach(() => vi.resetAllMocks());
 
   describe('issue', () => {
     it('stores only the hash and returns the raw token', async () => {

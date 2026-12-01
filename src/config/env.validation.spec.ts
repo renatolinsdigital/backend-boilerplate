@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { DEFAULT_CORS_ORIGINS, validateEnv } from './env.validation';
 
 describe('validateEnv', () => {

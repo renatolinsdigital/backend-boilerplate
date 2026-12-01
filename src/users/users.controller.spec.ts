@@ -1,3 +1,4 @@
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { INestApplication } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule, JwtService } from '@nestjs/jwt';
@@ -17,10 +18,10 @@ describe('UsersController (HTTP)', () => {
   let jwtService: JwtService;
 
   const usersService = {
-    create: jest.fn(),
-    findByPage: jest.fn(),
-    findOneById: jest.fn(),
-    delete: jest.fn(),
+    create: vi.fn(),
+    findByPage: vi.fn(),
+    findOneById: vi.fn(),
+    delete: vi.fn(),
   };
 
   const tokenFor = (sub: number, role: Role = Role.GUEST) =>
@@ -47,7 +48,7 @@ describe('UsersController (HTTP)', () => {
   });
 
   afterAll(() => app.close());
-  afterEach(() => jest.resetAllMocks());
+  afterEach(() => vi.resetAllMocks());
 
   describe('POST /users/register', () => {
     it('creates a user from the normalized body', async () => {

@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BadRequestException, Logger } from '@nestjs/common';
 import { z } from 'zod';
 import { ZodValidationPipe } from './zod-validation.pipe';
@@ -8,10 +9,10 @@ describe('ZodValidationPipe', () => {
   );
 
   beforeEach(() => {
-    jest.spyOn(Logger.prototype, 'debug').mockImplementation();
+    vi.spyOn(Logger.prototype, 'debug').mockImplementation(() => undefined);
   });
 
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => vi.restoreAllMocks());
 
   it('returns the parsed and transformed value', () => {
     expect(pipe.transform({ age: '30', name: '  Ann ', extra: true })).toEqual({

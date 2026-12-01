@@ -1,3 +1,4 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
@@ -6,7 +7,7 @@ import { AuthGuard } from './auth.guard';
 
 describe('AuthGuard', () => {
   const payload = { sub: 1, email: 'a@b.com', role: 'GUEST' };
-  const jwtService = { verifyAsync: jest.fn() };
+  const jwtService = { verifyAsync: vi.fn() };
   const guard = new AuthGuard(jwtService as unknown as JwtService, new Reflector());
 
   class PrivateController {
@@ -41,7 +42,7 @@ describe('AuthGuard', () => {
     return { context, request };
   };
 
-  afterEach(() => jest.resetAllMocks());
+  afterEach(() => vi.resetAllMocks());
 
   it('attaches the verified payload to the request', async () => {
     jwtService.verifyAsync.mockResolvedValue(payload);

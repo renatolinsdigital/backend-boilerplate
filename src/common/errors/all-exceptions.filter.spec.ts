@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ArgumentsHost,
   BadRequestException,
@@ -12,8 +13,8 @@ import { AllExceptionsFilter } from './all-exceptions.filter';
 
 describe('AllExceptionsFilter', () => {
   const filter = new AllExceptionsFilter();
-  const json = jest.fn();
-  const status = jest.fn(() => ({ json }));
+  const json = vi.fn();
+  const status = vi.fn(() => ({ json }));
 
   const host = {
     switchToHttp: () => ({
@@ -25,12 +26,12 @@ describe('AllExceptionsFilter', () => {
   const lastBody = () => json.mock.calls.at(-1)?.[0] as Record<string, unknown>;
 
   beforeEach(() => {
-    jest.spyOn(Logger.prototype, 'error').mockImplementation();
-    jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
     json.mockClear();
     status.mockClear();
   });
@@ -95,8 +96,8 @@ describe('AllExceptionsFilter', () => {
   });
 
   it('logs the real error server-side for 5xx and a warning for 4xx', () => {
-    const error = jest.spyOn(Logger.prototype, 'error');
-    const warn = jest.spyOn(Logger.prototype, 'warn');
+    const error = vi.spyOn(Logger.prototype, 'error');
+    const warn = vi.spyOn(Logger.prototype, 'warn');
 
     filter.catch(new Error('db exploded'), host);
     expect(error).toHaveBeenCalledWith(expect.stringContaining('db exploded'), expect.any(String));

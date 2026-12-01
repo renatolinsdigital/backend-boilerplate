@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { loginSchema, refreshTokenSchema } from './auth.schemas';
 
 describe('auth.schemas', () => {

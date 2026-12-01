@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest';
 import { buildCorsOptions, parseCorsOrigins } from './cors';
 
 type OriginCallback = (error: Error | null, allow?: boolean) => void;
@@ -15,7 +16,7 @@ describe('cors', () => {
 
   describe('buildCorsOptions', () => {
     const check = (options: ReturnType<typeof buildCorsOptions>, origin?: string) => {
-      const callback = jest.fn();
+      const callback = vi.fn();
       (options.origin as OriginFn)(origin, callback);
       return callback;
     };

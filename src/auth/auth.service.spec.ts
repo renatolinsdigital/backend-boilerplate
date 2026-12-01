@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Test, TestingModule } from '@nestjs/testing';
 import { UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -17,13 +18,13 @@ describe('AuthService', () => {
     createdAt: new Date('2026-01-01'),
   };
 
-  const mockUsersService = { validateUser: jest.fn() };
-  const mockJwtService = { sign: jest.fn(), decode: jest.fn() };
+  const mockUsersService = { validateUser: vi.fn() };
+  const mockJwtService = { sign: vi.fn(), decode: vi.fn() };
   const mockRefreshTokens = {
-    issue: jest.fn(),
-    consume: jest.fn(),
-    revoke: jest.fn(),
-    revokeAllForUser: jest.fn(),
+    issue: vi.fn(),
+    consume: vi.fn(),
+    revoke: vi.fn(),
+    revokeAllForUser: vi.fn(),
   };
 
   const expectedSession = {
@@ -58,7 +59,7 @@ describe('AuthService', () => {
   });
 
   afterEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
   });
 
   it('should be defined', () => {

@@ -13,8 +13,7 @@
     "strictPropertyInitialization": false,
     "forceConsistentCasingInFileNames": true,
     "types": [
-      "node",
-      "jest"
+      "node"
     ]
   },
   "exclude": [

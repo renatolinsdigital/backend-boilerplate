@@ -1,3 +1,4 @@
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { INestApplication, UnauthorizedException } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule, JwtService } from '@nestjs/jwt';
@@ -17,10 +18,10 @@ describe('AuthController (HTTP)', () => {
   let jwtService: JwtService;
 
   const authService = {
-    login: jest.fn(),
-    refresh: jest.fn(),
-    logout: jest.fn(),
-    logoutAll: jest.fn(),
+    login: vi.fn(),
+    refresh: vi.fn(),
+    logout: vi.fn(),
+    logoutAll: vi.fn(),
   };
 
   const session = { access_token: 'a', refresh_token: 'r', token_type: 'Bearer', expires_in: 900 };
@@ -44,7 +45,7 @@ describe('AuthController (HTTP)', () => {
   });
 
   afterAll(() => app.close());
-  afterEach(() => jest.resetAllMocks());
+  afterEach(() => vi.resetAllMocks());
 
   describe('POST /auth/login', () => {
     it('is public and returns the session', async () => {

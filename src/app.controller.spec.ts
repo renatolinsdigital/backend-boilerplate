@@ -1,3 +1,4 @@
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { INestApplication, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
@@ -10,7 +11,7 @@ import { PrismaService } from './prisma/prisma.service';
 
 describe('AppController (health)', () => {
   let app: INestApplication;
-  const prisma = { $queryRaw: jest.fn() };
+  const prisma = { $queryRaw: vi.fn() };
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
@@ -30,7 +31,7 @@ describe('AppController (health)', () => {
   });
 
   afterAll(() => app.close());
-  afterEach(() => jest.resetAllMocks());
+  afterEach(() => vi.resetAllMocks());
 
   it('returns 200 and status "ok" when the database answers', async () => {
     prisma.$queryRaw.mockResolvedValue([{ '?column?': 1 }]);
@@ -47,7 +48,7 @@ describe('AppController (health)', () => {
   });
 
   it('returns 503 and logs the cause when the database is unreachable', async () => {
-    const logged = jest.spyOn(Logger.prototype, 'error').mockImplementation();
+    const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
     prisma.$queryRaw.mockRejectedValue(new Error('connection refused'));
 
     const response = await request(app.getHttpServer()).get('/').expect(503);
