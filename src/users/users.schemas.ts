@@ -1,117 +1,93 @@
 /**
- * Zod validation schemas for input validation
- * Centralized schemas for type-safe validation across controllers
+ * Zod validation schemas for the users and auth endpoints.
+ * Use them with `ZodValidationPipe` (see src/common/pipes).
  */
 
 import { z } from 'zod';
 
+// bcrypt only uses the first 72 bytes of a password and silently ignores the rest
+const BCRYPT_MAX_PASSWORD_BYTES = 72;
+// Largest value of a PostgreSQL `integer` column (the type of User.id)
+const MAX_INT4 = 2_147_483_647;
+
 /**
- * Email validation schema
- * Validates email format using Zod's built-in email validation
+ * Email: trimmed and lower-cased first, then validated.
  */
 export const emailSchema = z
   .string()
-  .email({ message: 'Invalid email format' })
   .trim()
-  .toLowerCase();
+  .toLowerCase()
+  .pipe(z.email({ message: 'Invalid email format' }))
+  // `.meta()` feeds the generated Swagger docs (see ZodApiBody)
+  .meta({ format: 'email', example: 'user@example.com' });
 
 /**
- * Password complexity schema (medium level)
- * Requirements:
- * - At least 8 characters
- * - At least one uppercase letter
- * - At least one lowercase letter
- * - At least one number
+ * Password complexity (medium level):
+ * - 8 characters minimum, 72 bytes maximum
+ * - at least one uppercase letter, one lowercase letter and one number
  */
 export const passwordSchema = z
   .string()
   .min(8, { message: 'Password must be at least 8 characters long' })
   .regex(/[A-Z]/, { message: 'Password must contain at least one uppercase letter' })
   .regex(/[a-z]/, { message: 'Password must contain at least one lowercase letter' })
-  .regex(/[0-9]/, { message: 'Password must contain at least one number' });
+  .regex(/[0-9]/, { message: 'Password must contain at least one number' })
+  .refine((value) => Buffer.byteLength(value, 'utf8') <= BCRYPT_MAX_PASSWORD_BYTES, {
+    message: `Password must be at most ${BCRYPT_MAX_PASSWORD_BYTES} bytes long`,
+  })
+  .meta({
+    example: 'Password123',
+    description: 'Min 8 chars, must include uppercase, lowercase, and number',
+  });
 
 /**
- * User role validation schema
- * Validates against allowed user roles
- */
-export const roleSchema = z.enum(['ADMIN', 'STUDENT', 'TEACHER', 'STAFF', 'GUEST'], {
-  message: 'Invalid role. Must be one of: ADMIN, STUDENT, TEACHER, STAFF, GUEST',
-});
-
-/**
- * Numeric ID validation schema
- * Validates that the ID is a positive integer
+ * Numeric ID (positive integer that fits the database column).
  */
 export const idSchema = z.coerce
-  .number({
-    message: 'Invalid user ID format',
-  })
+  .number({ message: 'Invalid user ID format' })
   .int({ message: 'ID must be an integer' })
-  .positive({ message: 'ID must be a positive number' });
+  .positive({ message: 'ID must be a positive number' })
+  .max(MAX_INT4, { message: 'ID is out of range' });
 
-/**
- * Pagination page number schema
- * Validates page parameter (positive integer)
- */
 export const pageSchema = z.coerce
-  .number({
-    message: 'Page must be a positive integer',
-  })
+  .number({ message: 'Page must be a positive integer' })
   .int({ message: 'Page must be a positive integer' })
   .positive({ message: 'Page must be a positive integer' });
 
-/**
- * Pagination limit schema
- * Validates limit parameter (integer between 1 and 1000)
- */
 export const limitSchema = z.coerce
-  .number({
-    message: 'Limit must be an integer between 1 and 1000',
-  })
+  .number({ message: 'Limit must be an integer between 1 and 1000' })
   .int({ message: 'Limit must be an integer between 1 and 1000' })
   .min(1, { message: 'Limit must be an integer between 1 and 1000' })
   .max(1000, { message: 'Limit must be an integer between 1 and 1000' });
 
 /**
- * Pagination schema combining page and limit
+ * Pagination query: `page` defaults to 1 and `limit` to 10.
  */
 export const paginationSchema = z.object({
-  page: pageSchema,
-  limit: limitSchema,
+  page: pageSchema.default(1),
+  limit: limitSchema.default(10),
 });
 
 /**
- * User registration schema
- * Validates complete user registration data
+ * Public registration.
+ * `role` is intentionally NOT accepted: new users always get the database default (GUEST).
+ * Unknown keys are stripped, so a client-sent `role` is ignored.
  */
 export const userRegistrationSchema = z.object({
   email: emailSchema,
   password: passwordSchema,
-  name: z.string().optional(),
-  role: roleSchema.optional(),
+  name: z.string().trim().min(1).max(100).meta({ example: 'John Doe' }).optional(),
 });
 
-/**
- * User login schema
- * Validates login credentials
- */
 export const loginSchema = z.object({
   email: emailSchema,
-  password: z.string().min(1, { message: 'Password is required' }),
+  password: z
+    .string()
+    .min(1, { message: 'Password is required' })
+    .max(128)
+    .meta({ example: 'Password123' }),
 });
 
-/**
- * Required fields schema builder
- * Creates a schema for validating required fields from a record
- */
-export const createRequiredFieldsSchema = (fields: Record<string, unknown>) => {
-  const schemaShape: Record<string, z.ZodTypeAny> = {};
-
-  for (const key of Object.keys(fields)) {
-    schemaShape[key] = z.any().refine((val) => val !== undefined && val !== null && val !== '', {
-      message: `${key} is required`,
-    });
-  }
-
-  return z.object(schemaShape);
-};
+export type UserRegistrationDto = z.infer<typeof userRegistrationSchema>;
+export type LoginDto = z.infer<typeof loginSchema>;
+export type PaginationQuery = z.infer<typeof paginationSchema>;

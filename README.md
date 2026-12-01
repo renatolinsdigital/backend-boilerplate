@@ -19,7 +19,7 @@ A **Node.js + NestJS** back-end application with **Prisma** as ORM for **Postgre
 - **Zod** - Schema validation for data and environment variables
 - **Winston** - Structured logging
 - **Swagger/OpenAPI** - Interactive API documentation
-- **Jest** - Unit testing framework
+- **Jest** + **supertest** - Unit and HTTP-level testing
 - **ESLint** - Code linting
 - **Prettier** - Code formatting
 - **Husky** - Git hooks for pre-commit checks
@@ -33,16 +33,16 @@ To have this project up and running on your machine, check the **[Setup Guide](d
 - ✅ Modular and scalable architecture
 - ✅ JWT authentication with configurable expiration
 - ✅ CORS configuration for cross-origin access control
-- ✅ User management (create, retrieve, delete)
+- ✅ User management (register, retrieve, delete with admin-or-self authorization)
 - ✅ Paginated user listing
 - ✅ Password security (bcrypt + complexity validation)
 - ✅ Data and Environment variables validation with Zod
-- ✅ Global exception filters
+- ✅ Global exception filter (generic messages, internals never leaked)
 - ✅ Health check endpoint with database connectivity
-- ✅ Unit testing with Jest
+- ✅ Unit and HTTP-level testing with Jest and supertest
 - ✅ Production-ready logging with Winston (daily rotation, multiple levels)
 - ✅ Interactive API documentation with Swagger/OpenAPI
-- ✅ Code quality with ESLint + Prettier + Git hooks
+- ✅ Code quality with strict TypeScript, ESLint + Prettier, Git hooks and CI
 
 ## Development
 
@@ -52,16 +52,18 @@ To have this project up and running on your machine, check the **[Setup Guide](d
 # Development
 npm run dev          # Start development server with hot reload
 npm run free         # Kill any process using port 3000
-npm run clean        # Remove build artifacts and cache files (uses .gitignore as reference)
+npm run clean        # Remove everything in .gitignore (node_modules, dist, logs, ...); never deletes .env files
 
 # Building
-npm run build        # Compile TypeScript to JavaScript
+npm run build        # Compile TypeScript to dist/
+npm start            # Run the production build
 
 # Code Quality
 npm run lint         # Check code for linting errors
 npm run lint:fix     # Auto-fix linting errors
 npm run format       # Format code with Prettier
 npm run format:check # Check code formatting
+npm run typecheck    # Type-check without building
 
 # Testing
 npm test             # Run all unit tests
@@ -70,7 +72,8 @@ npm run test:cov     # Run tests with coverage report
 
 # Database
 npm run prisma:generate # Generate Prisma Client
-npm run prisma:migrate  # Run database migrations
+npm run prisma:migrate  # Apply migrations in development (npm run prisma:migrate -- --name <name> for a new one)
+npm run prisma:deploy   # Apply migrations in production
 ```
 
 ## Documentation

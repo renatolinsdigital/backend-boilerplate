@@ -4,20 +4,20 @@ Recommendations for adding new features.
 
 ## Role-Based Access Control
 
-Create `RolesGuard` to enforce permissions:
+Today the only rule is in `UsersController.delete` (admins can delete anyone, other users only themselves), checked inline with `@CurrentUser()`. When more routes need role checks, extract a reusable guard:
 
-- Use decorators to restrict routes by role
-- Implement custom permission system
-- Example: `@Roles('ADMIN')` decorator on endpoints
+- Add a `@Roles(...roles)` decorator that stores the allowed roles with `SetMetadata`
+- Add a `RolesGuard` that reads that metadata with `Reflector` and compares it to `request.user.role` (set by `AuthGuard`)
+- Use both: `@UseGuards(AuthGuard, RolesGuard) @Roles(Role.ADMIN)`
+- Optionally make `AuthGuard` global and mark public routes with a `@Public()` decorator, so a forgotten `@UseGuards` can't leave a route open
 
 ## Data Transfer Objects (DTOs)
 
-Consider using NestJS ValidationPipe with class-validator:
+The project validates with Zod through `ZodValidationPipe`, and the DTO types are inferred from the schemas (`z.infer`). Alternative: NestJS `ValidationPipe` with `class-validator`:
 
 - Install `class-validator` and `class-transformer`
 - Create DTO classes with validation decorators
 - Enable global validation pipe
-- Alternative: Continue using Zod schemas (currently implemented)
 
 ## Performance
 
@@ -60,9 +60,10 @@ When adding features:
 - Follow NestJS module pattern
 - Add tests for new code
 - Update Swagger documentation
-- Use TypeScript strictly
-- Validate all inputs (Zod or DTOs)
-- Handle errors with custom exceptions
+- Keep TypeScript `strict` happy (no `any`, narrow `unknown`)
+- Validate all inputs with `ZodValidationPipe`
+- Throw domain exceptions (e.g. `UserNotFoundException`); the global filter formats them
+- Add new environment variables to `src/config/env.validation.ts`
 - Protect routes with guards
 
 ## Resources

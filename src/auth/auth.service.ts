@@ -1,5 +1,6 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import type { JwtPayload } from '../common';
 import { UsersService } from '../users/users.service';
 
 @Injectable()
@@ -9,35 +10,28 @@ export class AuthService {
     private readonly jwtService: JwtService,
   ) {}
 
-  async validateUser(email: string, password: string) {
-    const user = await this.usersService.validateUser(email, password);
-
-    if (!user) {
-      return null;
-    }
-
-    return user;
-  }
-
   async login(email: string, password: string) {
-    const user = await this.validateUser(email, password);
+    const user = await this.usersService.validateUser(email, password);
 
     if (!user) {
       throw new UnauthorizedException('Invalid email or password');
     }
 
-    const payload = {
+    const payload: Omit<JwtPayload, 'iat' | 'exp'> = {
       sub: user.id,
       email: user.email,
       role: user.role,
     };
-
     const accessToken = this.jwtService.sign(payload);
+
+    // Derive the lifetime from the signed token so it always matches JWT_EXPIRES_IN
+    const { iat, exp } =
+      this.jwtService.decode<Required<Pick<JwtPayload, 'iat' | 'exp'>>>(accessToken);
 
     return {
       access_token: accessToken,
       token_type: 'Bearer',
-      expires_in: process.env.JWT_EXPIRES_IN || '7d',
+      expires_in: exp - iat, // seconds, as in OAuth 2.0
       user: {
         id: user.id,
         email: user.email,
@@ -46,14 +40,5 @@ export class AuthService {
         createdAt: user.createdAt,
       },
     };
-  }
-
-  async verifyToken(token: string) {
-    try {
-      const payload = this.jwtService.verify(token);
-      return payload;
-    } catch (_error) {
-      throw new UnauthorizedException('Invalid or expired token');
-    }
   }
 }

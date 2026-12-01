@@ -5,32 +5,42 @@ Application module structure.
 ## App Module
 
 - Root module importing all feature modules
-- Registers global exception filters
-- Configures Winston logger
+- Loads and validates the environment (`ConfigModule` + `src/config`)
+- Hosts the health check endpoint (`GET /`)
+- The global exception filter, CORS, Swagger and shutdown hooks are configured in `main.ts`
+
+## Config
+
+- `src/config/env.validation.ts`: Zod schema and types for every environment variable
+- Read values through `ConfigService<Environment, true>` (typed), not `process.env`
 
 ## Prisma Module
 
-- Provides global Prisma client access
-- Handles database connection
-- PostgreSQL adapter for Prisma v7
+- Global module: provides `PrismaService` everywhere
+- PostgreSQL driver adapter for Prisma v7
+- Omits `User.password` from all queries by default
+- Connects on init and disconnects on shutdown
 
 ## Users Module
 
-- User CRUD operations
+- Registration, listing, lookup and deletion
 - Password hashing with bcryptjs
-- Zod validation schemas
-- Exports UsersService for Auth module
+- Zod schemas (`users.schemas.ts`)
+- Exports `UsersService` for the Auth module
 
 ## Auth Module
 
-- JWT authentication
+- JWT authentication (secret and expiry come from validated config)
 - Login endpoint
-- Uses UsersService for validation
-- Returns access tokens
+- Uses `UsersService` to validate credentials
+- Registers `JwtModule` globally so `AuthGuard` can be used in any module
 
 ## Common
 
-- **Guards:** AuthGuard for route protection
-- **Filters:** Global exception handling
-- **Logger:** Winston configuration
-- **Validators:** Legacy validation wrappers (use Zod schemas directly for new code)
+- **Guards:** `AuthGuard` (Bearer token verification)
+- **Decorators:** `@CurrentUser()` for the verified JWT payload
+- **Pipes:** `ZodValidationPipe`
+- **Errors:** `AllExceptionsFilter`, `UserNotFoundException`
+- **Swagger:** `@ZodApiBody()` helper
+- **Logger:** Winston configuration (`createWinstonOptions`)
+- **CORS / app info:** `buildCorsOptions`, `APP_VERSION`

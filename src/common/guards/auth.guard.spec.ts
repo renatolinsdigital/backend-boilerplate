@@ -1,0 +1,57 @@
+import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { AuthGuard } from './auth.guard';
+
+describe('AuthGuard', () => {
+  const payload = { sub: 1, email: 'a@b.com', role: 'GUEST' };
+  const jwtService = { verifyAsync: jest.fn() };
+  const guard = new AuthGuard(jwtService as unknown as JwtService);
+
+  const contextFor = (authorization?: string) => {
+    const request: Record<string, unknown> = { headers: { authorization } };
+    const context = {
+      switchToHttp: () => ({ getRequest: () => request }),
+    } as unknown as ExecutionContext;
+    return { context, request };
+  };
+
+  afterEach(() => jest.resetAllMocks());
+
+  it('attaches the verified payload to the request', async () => {
+    jwtService.verifyAsync.mockResolvedValue(payload);
+    const { context, request } = contextFor('Bearer valid.token');
+
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+
+    expect(jwtService.verifyAsync).toHaveBeenCalledWith('valid.token');
+    expect(request.user).toEqual(payload);
+  });
+
+  it('accepts the scheme case-insensitively', async () => {
+    jwtService.verifyAsync.mockResolvedValue(payload);
+
+    await expect(guard.canActivate(contextFor('bearer valid.token').context)).resolves.toBe(true);
+  });
+
+  it.each([
+    ['no header', undefined],
+    ['empty header', ''],
+    ['scheme without token', 'Bearer'],
+    ['raw token without scheme', 'valid.token'],
+    ['another scheme', 'Basic dXNlcjpwYXNz'],
+  ])('rejects %s', async (_label, header) => {
+    await expect(guard.canActivate(contextFor(header).context)).rejects.toThrow(
+      UnauthorizedException,
+    );
+    expect(jwtService.verifyAsync).not.toHaveBeenCalled();
+  });
+
+  it('rejects an invalid or expired token with a generic message', async () => {
+    jwtService.verifyAsync.mockRejectedValue(new Error('jwt expired'));
+
+    const attempt = guard.canActivate(contextFor('Bearer expired.token').context);
+
+    await expect(attempt).rejects.toThrow(UnauthorizedException);
+    await expect(attempt).rejects.toThrow('Invalid or expired token');
+  });
+});

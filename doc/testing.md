@@ -1,6 +1,6 @@
 # Testing
 
-Unit testing with Jest and TypeScript support.
+Unit and HTTP-level testing with Jest, supertest and TypeScript support.
 
 ## Quick Start
 
@@ -10,11 +10,14 @@ npm run test:watch   # Watch mode
 npm run test:cov     # With coverage report
 ```
 
-## Coverage
+## What is Covered
 
-- **26 unit tests** covering validators, services
-- **Coverage report:** `coverage/lcov-report/index.html`
-- Test files: `*.spec.ts` alongside source code
+- **Services** (`*.service.spec.ts`): business logic with a mocked `PrismaService`
+- **Schemas, pipe, guard, filter, CORS, env validation**: pure unit tests next to the code
+- **Controllers** (`users.controller.spec.ts`, `app.controller.spec.ts`): HTTP-level tests with supertest. They boot a small Nest app with the real guard, pipe and exception filter and only the service mocked, so routing, authentication, validation and error mapping are tested together without a database.
+
+**Coverage report:** `coverage/lcov-report/index.html`  
+Test files are `*.spec.ts` next to the source.
 
 ## Test Structure
 
@@ -51,11 +54,26 @@ providers: [
 ];
 ```
 
+## HTTP-level Tests
+
+```typescript
+import * as request from 'supertest';
+
+const app = module.createNestApplication();
+app.useLogger(false); // keep test output clean
+app.useGlobalFilters(new AllExceptionsFilter());
+await app.init();
+
+await request(app.getHttpServer()).get('/users').expect(401);
+```
+
+Sign test tokens with the `JwtService` from the testing module (see `users.controller.spec.ts`).
+
 ## Best Practices
 
 - Use descriptive test names
-- Test edge cases and errors
-- Clean up mocks: `afterEach(() => jest.clearAllMocks())`
+- Test edge cases and errors, and security rules (e.g. a client-sent `role` is ignored)
+- Reset mocks after each test: `afterEach(() => jest.resetAllMocks())`
 - Mock external dependencies (database, APIs)
 - Keep tests fast and isolated
 

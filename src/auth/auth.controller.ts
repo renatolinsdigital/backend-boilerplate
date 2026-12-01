@@ -1,18 +1,8 @@
-import {
-  Controller,
-  Post,
-  Body,
-  HttpCode,
-  HttpStatus,
-  UnauthorizedException,
-  BadRequestException,
-  InternalServerErrorException,
-  Logger,
-} from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
-import { ZodError } from 'zod';
+import { Body, Controller, HttpCode, HttpStatus, Logger, Post } from '@nestjs/common';
+import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ZodApiBody, ZodValidationPipe } from '../common';
+import { LoginDto, loginSchema } from '../users/users.schemas';
 import { AuthService } from './auth.service';
-import { loginSchema } from '../users/users.schemas';
 
 @ApiTags('Authentication')
 @Controller('auth')
@@ -24,58 +14,37 @@ export class AuthController {
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'User login' })
-  @ApiBody({
-    schema: {
-      type: 'object',
-      required: ['email', 'password'],
-      properties: {
-        email: { type: 'string', format: 'email', example: 'user@example.com' },
-        password: { type: 'string', example: 'Password123' },
-      },
-    },
-  })
+  @ZodApiBody(loginSchema)
   @ApiResponse({
     status: 200,
-    description: 'Login successful, returns JWT access token',
+    description: 'Login successful, returns a JWT access token and the user',
     schema: {
       type: 'object',
       properties: {
-        access_token: {
-          type: 'string',
-          example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
+        access_token: { type: 'string', example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' },
+        token_type: { type: 'string', example: 'Bearer' },
+        expires_in: { type: 'number', example: 604800, description: 'Lifetime in seconds' },
+        user: {
+          type: 'object',
+          properties: {
+            id: { type: 'number', example: 1 },
+            email: { type: 'string', example: 'user@example.com' },
+            name: { type: 'string', nullable: true, example: 'John Doe' },
+            role: { type: 'string', example: 'GUEST' },
+            createdAt: { type: 'string', example: '2026-02-15T12:00:00.000Z' },
+          },
         },
       },
     },
   })
   @ApiResponse({ status: 400, description: 'Bad request - validation failed' })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - invalid credentials',
-  })
-  async login(@Body() body: { email: string; password: string }) {
-    try {
-      // Validate and parse request body using Zod schema
-      const { email, password } = loginSchema.parse(body);
+  @ApiResponse({ status: 401, description: 'Unauthorized - invalid credentials' })
+  async login(@Body(new ZodValidationPipe(loginSchema)) { email, password }: LoginDto) {
+    const result = await this.authService.login(email, password);
 
-      // Attempt to login and get JWT token
-      const result = await this.authService.login(email, password);
+    // Log the id, not the email: emails are personal data
+    this.logger.log(`User logged in successfully: id=${result.user.id}`);
 
-      this.logger.log(`User logged in successfully: ${email}`);
-
-      return result;
-    } catch (error) {
-      // Handle Zod validation errors - use generic message for security
-      if (error instanceof ZodError) {
-        throw new BadRequestException('Invalid request format. Please check your input');
-      }
-
-      // Re-throw known exceptions
-      if (error instanceof BadRequestException || error instanceof UnauthorizedException) {
-        throw error;
-      }
-
-      this.logger.error(`Login error: ${error.message}`, error.stack);
-      throw new InternalServerErrorException('Login failed. Please try again later');
-    }
+    return result;
   }
 }

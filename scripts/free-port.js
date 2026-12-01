@@ -1,63 +1,70 @@
-const { exec } = require('child_process');
-const port = process.argv[2] || 3000;
+/**
+ * Frees a TCP port by killing the process that is LISTENING on it.
+ *
+ * Usage: node scripts/free-port.js [port]   (defaults to PORT from .env, then 3000)
+ *
+ * Only listening sockets are matched, so client connections to the port
+ * (e.g. a browser tab) are never killed.
+ */
+const { execFile } = require('child_process');
 
-console.log(`Attempting to free port ${port}...`);
+require('dotenv').config({ quiet: true });
 
-const isWindows = process.platform === 'win32';
+const rawPort = process.argv[2] || process.env.PORT || '3000';
+const port = Number(rawPort);
 
-if (isWindows) {
-  // Windows: Find and kill process using port
-  exec(`netstat -ano | findstr :${port}`, (error, stdout) => {
-    if (error || !stdout) {
-      console.log(`No process found on port ${port}`);
-      return;
-    }
+if (!Number.isInteger(port) || port < 1 || port > 65535) {
+  console.error(`Invalid port: ${rawPort}`);
+  process.exit(1);
+}
 
-    // Extract PID from netstat output
-    const lines = stdout.trim().split('\n');
-    const pids = new Set();
-
-    lines.forEach((line) => {
-      const parts = line.trim().split(/\s+/);
-      const pid = parts[parts.length - 1];
-      if (pid && pid !== '0') {
-        pids.add(pid);
-      }
-    });
-
-    if (pids.size === 0) {
-      console.log(`No process found on port ${port}`);
-      return;
-    }
-
-    pids.forEach((pid) => {
-      exec(`taskkill /PID ${pid} /F`, (killError, killStdout) => {
-        if (killError) {
-          console.error(`Failed to kill process ${pid}:`, killError.message);
-        } else {
-          console.log(`✓ Killed process ${pid} on port ${port}`);
-        }
-      });
-    });
-  });
-} else {
-  // Unix/Linux/Mac: Find and kill process using port
-  exec(`lsof -ti:${port}`, (error, stdout) => {
-    if (error || !stdout) {
-      console.log(`No process found on port ${port}`);
-      return;
-    }
-
-    const pids = stdout.trim().split('\n');
-
-    pids.forEach((pid) => {
-      exec(`kill -9 ${pid}`, (killError) => {
-        if (killError) {
-          console.error(`Failed to kill process ${pid}:`, killError.message);
-        } else {
-          console.log(`✓ Killed process ${pid} on port ${port}`);
-        }
-      });
-    });
+function run(command, args) {
+  return new Promise((resolve) => {
+    execFile(command, args, (_error, stdout) => resolve(stdout || ''));
   });
 }
+
+async function findListeningPids() {
+  if (process.platform === 'win32') {
+    const output = await run('netstat', ['-ano', '-p', 'tcp']);
+    const pids = new Set();
+
+    for (const line of output.split(/\r?\n/)) {
+      // Columns: Proto  Local Address  Foreign Address  State  PID
+      const [, localAddress, , state, pid] = line.trim().split(/\s+/);
+      if (state === 'LISTENING' && localAddress?.endsWith(`:${port}`) && pid && pid !== '0') {
+        pids.add(pid);
+      }
+    }
+
+    return [...pids];
+  }
+
+  const output = await run('lsof', ['-ti', `tcp:${port}`, '-sTCP:LISTEN']);
+  return output
+    .split('\n')
+    .map((pid) => pid.trim())
+    .filter(Boolean);
+}
+
+async function main() {
+  console.log(`Attempting to free port ${port}...`);
+
+  const pids = await findListeningPids();
+
+  if (pids.length === 0) {
+    console.log(`No process is listening on port ${port}`);
+    return;
+  }
+
+  for (const pid of pids) {
+    try {
+      process.kill(Number(pid), 'SIGKILL');
+      console.log(`✓ Killed process ${pid} on port ${port}`);
+    } catch (error) {
+      console.error(`Failed to kill process ${pid}:`, error.message);
+    }
+  }
+}
+
+main();
