@@ -23,7 +23,14 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "db:up": "docker compose up -d --wait db",
+    "db:down": "docker compose down",
+    "test:db:migrate": "node scripts/migrate-test-db.mjs",
+    "test:tools": "node --test \".claude/hooks/*.test.mjs\" \"scripts/*.test.mjs\"",
+    "check:dashes": "node .claude/hooks/no-dashes.mjs --check-all",
+    "check:docs": "node scripts/check-mermaid.mjs",
+    "verify": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run test:tools && npm run check:docs && npm run check:dashes && npm run build"
   },
   "lint-staged": {
     "*.{js,ts}": [

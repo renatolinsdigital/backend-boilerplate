@@ -1,0 +1,29 @@
+# Local PostgreSQL for development and for the integration tests (doc/testing.md).
+#   npm run db:up      start it
+#   npm run db:down    stop it (the data stays in the volume; add -v to the command to wipe it)
+#
+# Not for production: the default password is only safe because the port is bound to loopback.
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: boilerplate_db
+    ports:
+      # Loopback only: other machines on the network cannot reach this database
+      - '127.0.0.1:5432:5432'
+    volumes:
+      # PostgreSQL 18 images keep their data under a versioned folder inside /var/lib/postgresql
+      - db-data:/var/lib/postgresql
+      # Creates boilerplate_test (runs only the first time the volume is empty)
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d boilerplate_db']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  db-data:

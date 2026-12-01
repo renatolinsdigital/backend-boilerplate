@@ -14,6 +14,27 @@ env:
 jobs:
   check:
     runs-on: ubuntu-latest
+
+    # A real PostgreSQL for the integration tests (*.integration.spec.ts). The database name
+    # contains "test": those tests delete every row and refuse anything else.
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: boilerplate_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d boilerplate_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/boilerplate_test?schema=public
+
     steps:
       - uses: actions/checkout@v4
 
@@ -29,7 +50,16 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck
+
+      # Tests of the AI kit itself: hooks and the Mermaid checker
+      - run: npm run test:tools
+      - run: npm run check:docs
+      - run: npm run check:dashes
+
+      # Apply the migrations to the test database, then run every test, integration ones included
+      - run: npm run test:db:migrate
       - run: npm test
+
       - run: npm run build
 
       # `npm start` runs dist/main.js: fail here if the build layout ever changes (see doc/lessons_learned.md)

@@ -1,2 +1,10 @@
 npx lint-staged
-npm run typecheck
+npm run typecheck --silent
+npm test --silent
+
+# No em or en dashes in what is about to be committed (.claude/rules/writing-style.md)
+staged_files=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -z "$staged_files" ] && exit 0
+# Word splitting on purpose: one argument per staged file
+# shellcheck disable=SC2086
+node .claude/hooks/no-dashes.mjs --check $staged_files

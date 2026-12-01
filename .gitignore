@@ -50,3 +50,8 @@ bash.exe.stackdump
 node.exe.stackdump
 *.stackdump
 
+# AI kit: local prompt history (stays on this machine) and personal Claude Code settings
+prompt_history.docx
+prompt_history.docx.tmp
+.claude/prompt-history.jsonl
+.claude/settings.local.json

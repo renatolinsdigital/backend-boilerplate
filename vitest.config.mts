@@ -16,6 +16,7 @@ export default defineConfig({
       include: ['src/**/*.ts'],
       exclude: [
         'src/**/*.spec.ts',
+        'src/test/**',
         'src/**/index.ts',
         'src/**/*.module.ts',
         'src/main.ts',
