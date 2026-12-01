@@ -2,7 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import { Role } from '@prisma/client';
-import * as request from 'supertest';
+import request from 'supertest';
 import { AllExceptionsFilter, UserNotFoundException } from '../common';
 import { UsersController } from './users.controller';
 import { UsersService } from './users.service';

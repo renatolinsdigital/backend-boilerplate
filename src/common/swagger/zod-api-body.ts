@@ -1,7 +1,9 @@
 import { applyDecorators } from '@nestjs/common';
-import { ApiBody } from '@nestjs/swagger';
-import type { SchemaObject } from '@nestjs/swagger/dist/interfaces/open-api-spec.interface';
+import { ApiBody, ApiBodyOptions } from '@nestjs/swagger';
 import { z } from 'zod';
+
+// The OpenAPI schema type that ApiBody accepts (not exported by @nestjs/swagger)
+type ApiBodySchema = Extract<ApiBodyOptions, { schema: unknown }>['schema'];
 
 /**
  * Documents a request body in Swagger straight from its Zod schema, so the docs
@@ -11,5 +13,5 @@ import { z } from 'zod';
  */
 export function ZodApiBody(schema: z.ZodType) {
   const jsonSchema = z.toJSONSchema(schema, { io: 'input', target: 'openapi-3.0' });
-  return applyDecorators(ApiBody({ schema: jsonSchema as SchemaObject }));
+  return applyDecorators(ApiBody({ schema: jsonSchema as ApiBodySchema }));
 }
