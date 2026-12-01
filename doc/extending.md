@@ -63,7 +63,7 @@ The project validates with Zod through `ZodValidationPipe`, and the DTO types ar
 6. **Document:** `@ZodApiBody(schema)` plus `@ApiResponse`s. New environment variables go in `src/config/env.validation.ts`, never straight from `process.env`.
 7. **Test over HTTP** (401, 403, 400 and the happy path), then run the [full check](lessons_learned.md#the-full-check).
 
-Past mistakes behind each step are in [Lessons Learned](lessons_learned.md).
+The `/add-endpoint` skill walks these steps. Past mistakes behind each are in [Lessons Learned](lessons_learned.md); new error codes follow [api_errors.md](api_errors.md#adding-a-code).
 
 ## Resources
 

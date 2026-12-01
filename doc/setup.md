@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Node.js `^20.19`, `^22.12` or `>=24` (the range Prisma 7 supports; enforced by `engines` in `package.json`)
+- Node.js 24 (`.nvmrc`; `engines` requires 24.7 or later, for the built-in Argon2id and the ESM-only Nest 12 packages)
 - npm ≥ 10
 - PostgreSQL
 
@@ -78,13 +78,26 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 
 Default port: 5432
 
+## Local PostgreSQL with Docker Compose (optional)
+
+If you have Docker, `compose.yaml` runs the database for you, bound to `127.0.0.1` only:
+
+```bash
+npm run db:up      # starts PostgreSQL 18, creates boilerplate_db and boilerplate_test
+npm run db:down    # stops it (the data stays in a volume)
+```
+
+Then `DATABASE_URL="postgresql://postgres:postgres@localhost:5432/boilerplate_db?schema=public"` in `.env`. The test database is described in [Testing](testing.md#integration-tests). The Compose file has not been run on the machine that wrote it (no Docker there): treat the first run as the test.
+
 ## Available Scripts
 
 ```bash
 npm run dev              # Development server (Nest CLI watch mode, type-checks while you edit)
 npm run build            # Production build to dist/
 npm start                # Run the production build
-npm test                 # Run tests
+npm test                 # Run tests (integration tests skip without TEST_DATABASE_URL)
+npm run verify           # Everything CI checks: lint, format, types, tests, docs, build
+npm run db:up            # Local PostgreSQL with Docker Compose (see below)
 npm run lint             # Check code quality
 npm run typecheck        # Type-check without building
 npm run prisma:generate  # Regenerate the Prisma client (src/generated); runs on npm install

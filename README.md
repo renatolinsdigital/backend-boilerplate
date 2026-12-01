@@ -1,93 +1,96 @@
 # BackEnd Boilerplate
 
-A **Node.js + NestJS** back-end application with **Prisma** as ORM for **PostgreSQL**. Includes user management and JWT authentication with rotating refresh tokens, rate limiting and security headers.
+A **NestJS 12** API with **Prisma** and **PostgreSQL**. User management, JWT authentication with rotating refresh tokens, rate limiting, strict validation, generic error handling and a test suite that includes a real database. It also carries the rules, hooks and notes that teach an AI assistant (and a new developer) to work in it without repeating old mistakes.
 
 ![Print](print/swagger_print.png)
 
 ## Main Stack
 
-- **TypeScript** - Type-safe JavaScript
-- **Node.js** - Runtime environment
-- **NestJS** - Progressive framework with dependency injection
-- **PostgreSQL** - Relational database
-- **Prisma** - Type-safe ORM with migrations
+- **TypeScript 6** - strict
+- **Node.js 24** - runtime (CommonJS app, ESM-only Nest packages)
+- **NestJS 12** - modules, dependency injection, guards
+- **PostgreSQL** and **Prisma 7** - type-safe ORM with migrations
 
 ## Tools & Libraries
 
-- **JWT** - Token-based authentication
-- **bcryptjs** - Password hashing
-- **Zod** - Schema validation for data and environment variables
-- **Helmet** + **@nestjs/throttler** - Security headers and rate limiting
-- **Winston** - Structured logging
-- **Swagger/OpenAPI** - Interactive API documentation
-- **Jest** + **supertest** - Unit and HTTP-level testing
-- **ESLint** - Code linting
-- **Prettier** - Code formatting
-- **Husky** - Git hooks for pre-commit checks
+- **JWT** + opaque refresh tokens - authentication
+- **Argon2id** (Node built-in) - password hashing
+- **Zod** - validation of requests, environment variables and Swagger bodies
+- **Helmet** + **@nestjs/throttler** - security headers and rate limiting
+- **Winston** - structured logging
+- **Swagger/OpenAPI** - interactive API documentation
+- **Vitest** + **supertest** - unit, HTTP-level and database integration tests
+- **ESLint**, **Prettier**, **Husky**, **GitHub Actions** - quality gates
+- **Docker Compose** - local PostgreSQL (optional)
 
 ## Running the project
 
-To have this project up and running on your machine, check the **[Setup Guide](doc/setup.md)**, then access the API at `http://localhost:3000`
+Check the **[Setup Guide](doc/setup.md)**, then open `http://localhost:3000`.
 
-## Technical Implementations
+```bash
+nvm use                  # Node 24 (.nvmrc)
+npm install              # also generates the Prisma client
+cp .env.example .env     # then set DATABASE_URL and JWT_SECRET
+npm run prisma:migrate
+npm run dev
+```
 
-- ✅ Modular and scalable architecture
-- ✅ JWT access tokens + rotating refresh tokens (hashed, revocable, with reuse detection)
-- ✅ Every route protected by default (`@Public()` to opt out)
-- ✅ Rate limiting (global and stricter on login/register/refresh) and Helmet security headers
-- ✅ CORS configuration for cross-origin access control
-- ✅ User management (register, retrieve, delete with admin-or-self authorization)
-- ✅ Paginated user listing
-- ✅ Password security (bcrypt + complexity validation)
-- ✅ Data and Environment variables validation with Zod
-- ✅ Global exception filter (generic messages, internals never leaked)
-- ✅ Health check endpoint with database connectivity
-- ✅ Unit and HTTP-level testing with Jest and supertest
-- ✅ Production-ready logging with Winston (daily rotation, multiple levels)
-- ✅ Interactive API documentation with Swagger/OpenAPI
-- ✅ Code quality with strict TypeScript, ESLint + Prettier, Git hooks and CI
+## What is implemented
+
+- ✅ JWT access tokens (15 minutes) and rotating refresh tokens: hashed, revocable, with replay detection
+- ✅ Every route needs a token by default (`@Public()` to opt out), plus role or ownership checks
+- ✅ Argon2id passwords and the NIST policy (15+ characters, no composition rules)
+- ✅ Rate limiting (global, stricter on login, register and refresh) and Helmet headers
+- ✅ One error shape with stable codes: `{ error: { code, message, details? } }`; unexpected errors never leak
+- ✅ Liveness (`/health`) and readiness (`/ready`) probes
+- ✅ Environment validated at startup (no fallback secrets), CORS allowlist, Swagger off in production
+- ✅ Tests: unit, HTTP-level and PostgreSQL integration tests (run in CI)
+- ✅ Strict TypeScript, ESLint, Prettier, Conventional Commits, CI, Dependabot
+- ✅ An AI kit: rules, a memory palace of rooms, hooks, reviewer agents and skills
 
 ## Development
 
-### Available Scripts
-
 ```bash
 # Development
-npm run dev          # Start development server (Nest CLI watch mode)
-npm run free         # Kill any process using port 3000
-npm run clean        # Remove everything in .gitignore (node_modules, dist, logs, ...); never deletes .env files
+npm run dev          # Nest CLI watch mode (type-checks while you edit)
+npm run free         # Kill the process listening on the app port
+npm run clean        # Remove everything in .gitignore (node_modules, dist, logs); never deletes .env files
 
-# Building
-npm run build        # Compile TypeScript to dist/
-npm start            # Run the production build
+# Build
+npm run build        # Compile to dist/
+npm start            # Run the build
 
-# Code Quality
-npm run lint         # Check code for linting errors
-npm run lint:fix     # Auto-fix linting errors
-npm run format       # Format code with Prettier
-npm run format:check # Check code formatting
-npm run typecheck    # Type-check without building
-
-# Testing
-npm test             # Run all unit tests
-npm run test:watch   # Run tests in watch mode
-npm run test:cov     # Run tests with coverage report
+# Quality (npm run verify runs all of it)
+npm run lint && npm run format:check && npm run typecheck
+npm test             # Vitest (always through this script: see doc/testing.md)
+npm run test:cov     # with coverage
+npm run test:tools   # tests of the hooks and the Mermaid checker
+npm run check:docs   # Mermaid labels
+npm run check:dashes # no em or en dashes
 
 # Database
-npm run prisma:generate # Regenerate the Prisma Client (src/generated, also runs on npm install)
-npm run prisma:migrate  # Apply migrations in development (npm run prisma:migrate -- --name <name> for a new one)
-npm run prisma:deploy   # Apply migrations in production
+npm run prisma:migrate  # apply migrations in development (-- --name <name> for a new one)
+npm run prisma:deploy   # apply migrations in production
+npm run db:up           # local PostgreSQL (Docker Compose); db:down stops it
+npm run test:db:migrate # migrate the integration-test database
 ```
 
 ## Documentation
 
-- **[Setup & Getting Started](doc/setup.md)** - Installation and configuration
-- **[API Documentation](http://localhost:3000/swagger)** - Interactive Swagger UI (run `npm run dev` first)
-- **[Testing](doc/testing.md)** - Unit testing guide
-- **[Logging](doc/logging.md)** - Winston logging with daily rotation
-- **[Security](doc/security.md)** - Authentication, password hashing, CORS
-- **[Validation](doc/zod_validation.md)** - Zod schema validation
-- **[Code Quality](doc/code_quality.md)** - Linting, formatting, git hooks, CI
-- **[Lessons Learned](doc/lessons_learned.md)** - Mistakes already made and the rule that prevents each one (read before contributing)
-- **[Modules](doc/modules.md)** - Application module structure
-- **[Extending](doc/extending.md)** - Adding new features
+- **[Setup & Getting Started](doc/setup.md)** - installation, environment, troubleshooting
+- **[Architecture](doc/architecture.md)** - modules, request lifecycle, token flows, data model (diagrams)
+- **[API Errors](doc/api_errors.md)** - the error shape and every code
+- **[Security](doc/security.md)** - authentication, authorization, passwords, rate limiting, CORS
+- **[Testing](doc/testing.md)** - Vitest, HTTP tests, the integration database
+- **[Validation](doc/zod_validation.md)** - Zod schemas and the pipe
+- **[Logging](doc/logging.md)** - Winston with daily rotation
+- **[Code Quality](doc/code_quality.md)** - linting, hooks, CI
+- **[Modules](doc/modules.md)** and **[Extending](doc/extending.md)** - structure and adding features
+- **[Lessons Learned](doc/lessons_learned.md)** - mistakes already made and the rule that prevents each one (read before contributing)
+- **[Decisions](doc/decisions/README.md)** - why things are the way they are (ADRs)
+- **[AI Practices](doc/ai_practices.md)** - rules, the memory palace, hooks, agents and skills
+- **[Changelog](CHANGELOG.md)**
+
+## Working with an AI assistant
+
+`AGENTS.md` is the map and `.claude/` holds the kit. In short: rules load every session, **rooms** load only when a file in their area is read, hooks enforce what rules only ask (installs ask first, secrets stay unread, no em or en dashes), and every decision and mistake is written down. Read [AI Practices](doc/ai_practices.md) first.

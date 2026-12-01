@@ -8,7 +8,7 @@ Standards and tooling for maintaining code quality.
 - **Nest CLI**: `npm run dev` runs `nest start --watch`, which type-checks on every change
 - **ESLint** (with type-aware rules such as `no-floating-promises`): linting
 - **Prettier**: code formatting (LF line endings, enforced by `.gitattributes`)
-- **Husky** + **lint-staged**: pre-commit checks on staged files
+- **Husky** + **lint-staged**: pre-commit checks on staged files, and a `commit-msg` hook for Conventional Commits
 - **GitHub Actions**: the same checks on every push and pull request
 
 ## Commands
@@ -19,6 +19,7 @@ npm run lint:fix      # Auto-fix issues
 npm run format        # Format code
 npm run format:check  # Check formatting
 npm run typecheck     # Type-check without emitting files
+npm run verify        # Everything: lint, format, types, tests, tool tests, docs, dashes, build
 npm test              # Run tests
 npm run build         # Production build
 ```

@@ -1,69 +1,59 @@
 # Testing
 
-Unit and HTTP-level testing with Jest, supertest and TypeScript support.
+Vitest, supertest and a real PostgreSQL for what mocks cannot prove.
 
 ## Quick Start
 
 ```bash
-npm test              # Run all tests
-npm run test:watch   # Watch mode
-npm run test:cov     # With coverage report
+npm test              # all tests (integration tests skip without TEST_DATABASE_URL)
+npm run test:watch    # watch mode
+npm run test:cov      # coverage report in coverage/lcov-report/index.html
+npm run test:tools    # tests of the hooks and of the Mermaid checker
 ```
 
-## What is Covered
+**Always run tests through `npm test`.** It starts Vitest from an upper-case Windows drive letter: from a `d:\...` shell, Vitest 5 loads two copies of itself and every spec fails with "Cannot read properties of undefined (reading 'config')". On macOS and Linux it changes nothing.
 
-- **Services** (`*.service.spec.ts`): business logic with a mocked `PrismaService`, including refresh token rotation and reuse detection
-- **Schemas, pipe, guard, filter, CORS, env validation**: pure unit tests next to the code
-- **Controllers** (`*.controller.spec.ts`): HTTP-level tests with supertest. They boot a small Nest app with the real global `AuthGuard`, pipe and exception filter and only the service mocked, so routing, authentication, validation and error mapping are tested together without a database.
-- **Cross-cutting HTTP behavior** (`rate-limit.spec.ts`, `security.spec.ts`): 429 responses and security headers on a throwaway test controller
+## What is covered
 
-Nothing in the suite needs a database, so SQL itself is not exercised. Query behavior (unique constraints, cascades, the `omit` option, refresh token queries) only runs against a real PostgreSQL, so check those manually after changing the schema or the queries.
+| Kind | Files | Needs | Proves |
+| --- | --- | --- | --- |
+| Unit | `*.spec.ts` (schemas, pipe, guard, filter, CORS, env, password, services) | nothing | Logic, with Prisma mocked |
+| HTTP | `*.controller.spec.ts`, `rate-limit.spec.ts`, `security.spec.ts` | nothing | Routing, the global guards, validation and the error shape together |
+| Integration | `*.integration.spec.ts` | PostgreSQL | Real queries: unique constraints, error mapping, `omit`, ordering, refresh rotation, cascades |
+| Tools | `.claude/hooks/*.test.mjs`, `scripts/*.test.mjs` | nothing | The hooks and the Mermaid checker |
 
-**Coverage report:** `coverage/lcov-report/index.html`  
-Test files are `*.spec.ts` next to the source.
+## Integration tests
 
-## Test Structure
+Mocked Prisma says nothing about SQL, so database behavior has its own tests. They run only when `TEST_DATABASE_URL` is set and are skipped (not failed) otherwise. **They delete every row**, so the database name must contain "test"; the helper and the migration script refuse anything else.
 
-Tests use AAA pattern (Arrange, Act, Assert):
+**In CI** it is automatic: a `postgres:18-alpine` service container, `npm run test:db:migrate`, then `npm test`.
 
-```typescript
-describe('Service', () => {
-  let service: Service;
+**Locally** (needs Docker):
 
-  beforeEach(async () => {
-    const module = await Test.createTestingModule({
-      providers: [Service],
-    }).compile();
-    service = module.get<Service>(Service);
-  });
-
-  it('should do something', () => {
-    const result = service.method('input');
-    expect(result).toBe('expected');
-  });
-});
+```bash
+npm run db:up                                   # PostgreSQL on 127.0.0.1:5432, creates boilerplate_test
+export TEST_DATABASE_URL="postgresql://postgres:postgres@localhost:5432/boilerplate_test?schema=public"
+npm run test:db:migrate                         # apply the migrations to the test database
+npm test                                        # now the integration tests run too
 ```
 
-## Mocking Dependencies
+In PowerShell use `$env:TEST_DATABASE_URL = "..."`. Never point it at the development database.
 
-```typescript
-const mockService = {
-  method: jest.fn(),
-};
+## HTTP-level tests
 
-providers: [
-  ServiceUnderTest,
-  { provide: Dependency, useValue: mockService },
-];
-```
-
-## HTTP-level Tests
+They boot a small Nest app with the real global guards, pipe and exception filter, and mock only the service. Register the same guards as `AppModule`, or the test checks a route production does not have:
 
 ```typescript
 import request from 'supertest';
 
-// Register the same global guard as AppModule so the test sees the real behavior
-providers: [{ provide: APP_GUARD, useClass: AuthGuard }];
+const module = await Test.createTestingModule({
+  imports: [JwtModule.register({ secret: 'test-secret-that-is-at-least-32-characters' })],
+  controllers: [UsersController],
+  providers: [
+    { provide: UsersService, useValue: usersService },
+    { provide: APP_GUARD, useClass: AuthGuard },
+  ],
+}).compile();
 
 const app = module.createNestApplication();
 app.useLogger(false); // keep test output clean
@@ -75,23 +65,29 @@ await request(app.getHttpServer()).get('/users').expect(401);
 
 Sign test tokens with the `JwtService` from the testing module (see `users.controller.spec.ts`).
 
-## Best Practices
+## Writing tests
 
-- Use descriptive test names
-- Test edge cases and errors. Every security rule needs a test that fails when the rule is broken (e.g. a client-sent `role` is ignored)
-- Reset mocks after each test: `afterEach(() => jest.resetAllMocks())`
-- Mock external dependencies (database, APIs)
-- Keep tests fast and isolated
+- Name them as sentences about behavior: `it('keeps a refresh token single use')`.
+- Each test builds its own data. Reset mocks after each test: `afterEach(() => vi.resetAllMocks())`.
+- Every security rule needs a test that fails when the rule is broken: 401, 403 for the wrong user, 400, 429, the generic 500, a client-sent `role` ignored.
+- A bug fix starts with a failing test, then the fix.
+- `mockImplementation` needs an argument in Vitest: `.mockImplementation(() => undefined)`.
+
+## How Vitest is set up
+
+- `vitest.config.mts` uses `unplugin-swc`: Vitest's default (esbuild) does not emit the decorator metadata Nest injection needs. The plugin must emit ES modules.
+- Tests run in `TZ=America/Sao_Paulo`, so local-time date bugs fail on every machine.
+- Why Vitest and not Jest: [ADR 0005](decisions/0005-nest12-vitest-node24.md).
 
 ## Troubleshooting
 
 ```bash
-npx jest --clearCache        # Clear cache
-npm test -- --verbose        # Verbose output
-npm test -- file.spec.ts     # Run specific file
+npm test -- src/users          # only this folder
+npm test -- -t "refresh"       # only tests whose name matches
+npx vitest --version
 ```
 
 ## Resources
 
-- [Jest Docs](https://jestjs.io/)
+- [Vitest](https://vitest.dev/)
 - [NestJS Testing](https://docs.nestjs.com/fundamentals/testing)

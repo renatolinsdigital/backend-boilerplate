@@ -62,20 +62,20 @@ Exceeding a limit returns `429` with a `Retry-After` header. Counters live in me
 
 ## Password Security
 
-**Hashing:** bcryptjs with 10 salt rounds - one-way hashing with unique salts per password
+**Hashing:** Argon2id from Node's built-in crypto (no package), at the OWASP minimum of 19 MiB of memory and 2 passes, with a unique salt per password ([ADR 0004](decisions/0004-argon2id.md)). The stored value carries its own parameters, so they can be raised later.
 
-**Password Requirements:**
+**Password policy** (NIST SP 800-63B-4, [ADR 0006](decisions/0006-password-policy.md)):
 
-- Minimum 8 characters
-- Maximum 72 bytes (bcrypt silently ignores anything beyond that)
-- At least one uppercase letter (A-Z)
-- At least one lowercase letter (a-z)
-- At least one number (0-9)
+- 15 to 256 characters. Length is what matters: a passphrase works.
+- No composition rules (no forced upper case, digit or symbol).
+- Not on a small weak list (`passwordpassword`, one repeated character, a short block repeated) and not containing the email name.
+- Login has no policy, because accounts created under the old rules keep their password.
 
 **Process:**
 
-- Registration: Hash password before storing - plain text never saved
-- Login: Compare submitted password with stored hash using `bcrypt.compare()`. A comparison is also run for unknown emails (against a dummy hash) so response time does not reveal whether an email exists.
+- Registration: the password is hashed before storing; plain text is never saved.
+- Login: the password is verified against the stored hash. An unknown email is verified against a dummy hash, so response time does not reveal whether an account exists.
+- Hashes made by the old bcrypt implementation still verify, and are upgraded to Argon2id on the next successful login (an upgrade that fails never blocks the login).
 - Password hashes are omitted from every Prisma query by default (`omit` option in `PrismaService`); only the login flow opts in.
 
 ## Input Validation
@@ -164,16 +164,15 @@ The application uses intentionally generic error messages to avoid information d
 - **Authentication Errors**: login does not differentiate between unknown users and wrong passwords, and takes similar time for both; refresh failures (unknown, expired, reused) all return the same message
 - **Registration**: a duplicate email returns a generic 400. Note that a successful registration returns 201, so email existence can still be inferred; closing that fully needs an email-verification flow.
 
-**Format:**
+**Format** (every code is in [api_errors.md](api_errors.md)):
 
 ```json
 {
-  "statusCode": 400,
-  "message": "Invalid request format. Please check your input",
-  "error": "Bad Request",
-  "timestamp": "2026-02-15T12:00:00.000Z",
-  "path": "/users/register",
-  "method": "POST"
+  "error": {
+    "code": "VALIDATION_FAILED",
+    "message": "Invalid request format. Please check your input",
+    "details": [{ "path": "email" }]
+  }
 }
 ```
 
@@ -183,7 +182,7 @@ A rule without a test is a wish. [Lessons Learned](lessons_learned.md#security) 
 
 **Implemented:**
 
-- ✅ Password hashing (bcrypt, 10 rounds) with a 72-byte limit
+- ✅ Argon2id password hashing and the NIST password policy
 - ✅ Short-lived JWT access tokens + rotating, hashed, revocable refresh tokens with reuse detection
 - ✅ Authentication by default on every route (`AuthGuard` + `@Public()` opt-out)
 - ✅ Rate limiting (global, plus stricter on login, register and refresh)
@@ -194,7 +193,7 @@ A rule without a test is a wish. [Lessons Learned](lessons_learned.md#security) 
 - ✅ Password hashes never returned (Prisma `omit`)
 - ✅ Environment variable validation (no fallback secrets)
 - ✅ CORS configuration (credentials disabled for `*`)
-- ✅ Generic error messages; internals never sent to clients
+- ✅ One error shape with stable codes; generic messages; internals never sent to clients
 - ✅ Login timing equalized for unknown emails
 - ✅ Swagger off in production by default
 - ✅ Graceful shutdown (database connections are closed)

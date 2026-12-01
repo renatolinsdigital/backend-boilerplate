@@ -6,7 +6,7 @@ Application module structure.
 
 - Root module importing all feature modules
 - Loads and validates the environment (`ConfigModule` + `src/config`)
-- Hosts the health check endpoint (`GET /`)
+- Imports the health module (`GET /health`, `/ready` and `/`)
 - Registers the global guards in order: rate limiting (`ThrottlerGuard`), then authentication (`AuthGuard`)
 - The global exception filter, Helmet, CORS, Swagger and shutdown hooks are configured in `main.ts`
 
@@ -26,9 +26,14 @@ Application module structure.
 ## Users Module
 
 - Registration, listing, lookup and deletion
-- Password hashing with bcryptjs
+- `PasswordService`: Argon2id hashing, legacy bcrypt verification and rehash on login
 - Zod schemas (`users.schemas.ts`)
 - Exports `UsersService` for the Auth module
+
+## Health Module
+
+- `GET /health` liveness (no dependencies), `GET /ready` readiness (database), `GET /` status page
+- Public and exempt from rate limiting
 
 ## Auth Module
 
@@ -45,7 +50,7 @@ Application module structure.
 - **Rate limiting:** `@AuthRateLimit()` for credential endpoints
 - **Security:** `applySecurityHeaders` (Helmet)
 - **Pipes:** `ZodValidationPipe`
-- **Errors:** `AllExceptionsFilter`, `UserNotFoundException`
+- **Errors:** `AllExceptionsFilter`, `ApiException`, `ErrorCode`, `UserNotFoundException` ([api_errors.md](api_errors.md))
 - **Swagger:** `@ZodApiBody()` helper
 - **Logger:** Winston configuration (`createWinstonOptions`)
 - **CORS / app info:** `buildCorsOptions`, `APP_VERSION`
