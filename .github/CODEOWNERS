@@ -1,0 +1,17 @@
+# Who must review a change. Enforced when branch protection (or a ruleset) requires
+# "Review from Code Owners"; until then it is a map of who to ask.
+#
+# Sensitive areas are listed on their own so they stay owned when the default owner changes.
+
+*                    @renatolinsdigital
+
+# Delivery and the AI kit: a change here changes how every other change is checked
+/.github/            @renatolinsdigital
+/.claude/            @renatolinsdigital
+/.husky/             @renatolinsdigital
+/scripts/            @renatolinsdigital
+
+# Authentication, personal data and the database
+/src/auth/           @renatolinsdigital
+/src/users/          @renatolinsdigital
+/prisma/             @renatolinsdigital

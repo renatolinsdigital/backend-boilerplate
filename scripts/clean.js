@@ -3,8 +3,9 @@ const path = require('path');
 
 console.log('🧹 Cleaning project based on .gitignore...');
 console.log(
-  '⚠️  Warning: This will delete node_modules, .env, dist, coverage, and other .gitignore patterns.\n',
+  '⚠️  Warning: This will delete node_modules, dist, coverage, logs, and other .gitignore patterns.\n',
 );
+console.log('   Your .env files are never deleted.\n');
 
 const projectRoot = path.resolve(__dirname, '..');
 const gitignorePath = path.join(projectRoot, '.gitignore');
@@ -22,14 +23,18 @@ const safetyExclusions = [
   '.prettierrc',
   '.prettierignore',
   'prisma/schema.prisma',
-  'prisma/prisma.config.ts',
-  'prisma/prisma.config.js',
+  'prisma.config.ts',
   'src',
   'scripts',
   'doc',
   '.gitignore',
+  '.gitattributes',
   '.env.example',
   'README.md',
+  // Local secrets: never delete these
+  '.env',
+  '.env.local',
+  '.env.*.local',
 ];
 
 /**
@@ -136,7 +141,7 @@ function findMatchingFiles(dir, pattern) {
         matches.push(...findMatchingFiles(fullPath, pattern));
       }
     }
-  } catch (error) {
+  } catch {
     // Ignore permission errors
   }
 
@@ -173,7 +178,7 @@ for (const pattern of patterns) {
 
 console.log(`\n✅ Cleanup complete! Deleted ${deletedCount} items.`);
 console.log(
-  '\n⚠️  Note: This script deletes all .gitignore patterns including node_modules and .env files.',
+  '\n⚠️  Note: This script deletes all .gitignore patterns (node_modules, dist, logs, ...).',
 );
-console.log('   Protected: Source code, config files, and .git directory.');
+console.log('   Protected: Source code, config files, .env files, and the .git directory.');
 console.log('   To reinstall dependencies: npm install\n');

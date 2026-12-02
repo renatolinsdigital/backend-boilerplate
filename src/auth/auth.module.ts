@@ -1,30 +1,30 @@
 import { Module } from '@nestjs/common';
-import { JwtModule, JwtModuleOptions } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
-import type { StringValue } from 'ms';
+import { JwtModule, JwtModuleOptions, JwtSignOptions } from '@nestjs/jwt';
+import type { Environment } from '../config';
 import { UsersModule } from '../users/users.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { RefreshTokenService } from './refresh-token.service';
 
 @Module({
   imports: [
     UsersModule,
+    // Global so the global AuthGuard (and any other module) can inject JwtService
     JwtModule.registerAsync({
       global: true,
-      useFactory: (configService: ConfigService): JwtModuleOptions => {
-        const expiresIn = configService.get<string>('JWT_EXPIRES_IN') || '7d';
-        return {
-          secret:
-            configService.get<string>('JWT_SECRET') ||
-            'your-super-secret-jwt-key-change-this-in-production',
-          signOptions: { expiresIn: expiresIn as StringValue },
-        };
-      },
       inject: [ConfigService],
+      useFactory: (config: ConfigService<Environment, true>): JwtModuleOptions => ({
+        // JWT_SECRET is validated at startup (min 32 chars), so there is no fallback value
+        secret: config.get('JWT_SECRET', { infer: true }),
+        signOptions: {
+          expiresIn: config.get('JWT_EXPIRES_IN', { infer: true }) as JwtSignOptions['expiresIn'],
+        },
+      }),
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService],
+  providers: [AuthService, RefreshTokenService],
   exports: [AuthService],
 })
 export class AuthModule {}

@@ -4,20 +4,20 @@ Recommendations for adding new features.
 
 ## Role-Based Access Control
 
-Create `RolesGuard` to enforce permissions:
+Today the only rule is in `UsersController.delete` (admins can delete anyone, other users only themselves), checked inline with `@CurrentUser()`. `AuthGuard` is already global, so new routes are protected by default. When more routes need role checks, extract a reusable guard:
 
-- Use decorators to restrict routes by role
-- Implement custom permission system
-- Example: `@Roles('ADMIN')` decorator on endpoints
+- Add a `@Roles(...roles)` decorator that stores the allowed roles with `SetMetadata`
+- Add a `RolesGuard` that reads that metadata with `Reflector` and compares it to `request.user.role` (set by `AuthGuard`)
+- Use both: `@UseGuards(AuthGuard, RolesGuard) @Roles(Role.ADMIN)`
+- Register `RolesGuard` as another `APP_GUARD` after `AuthGuard` in `AppModule`, so it applies everywhere and only acts on routes that carry `@Roles()`
 
 ## Data Transfer Objects (DTOs)
 
-Consider using NestJS ValidationPipe with class-validator:
+The project validates with Zod through `ZodValidationPipe`, and the DTO types are inferred from the schemas (`z.infer`). Alternative: NestJS `ValidationPipe` with `class-validator`:
 
 - Install `class-validator` and `class-transformer`
 - Create DTO classes with validation decorators
 - Enable global validation pipe
-- Alternative: Continue using Zod schemas (currently implemented)
 
 ## Performance
 
@@ -29,9 +29,9 @@ Consider using NestJS ValidationPipe with class-validator:
 
 **Rate Limiting:**
 
-- `@nestjs/throttler` for API rate limiting
-- Protect auth endpoints from brute force
-- Configure per-route limits
+- Already in place with `@nestjs/throttler` (global limit, plus `@AuthRateLimit()` on credential endpoints)
+- Counters are in memory: with several instances, plug a shared store (for example Redis) into `ThrottlerModule` so limits apply across all of them
+- Use `@Throttle()` / `@SkipThrottle()` for per-route exceptions
 
 **Database:**
 
@@ -53,17 +53,17 @@ Consider using NestJS ValidationPipe with class-validator:
 - Prometheus metrics
 - Track response times and request rates
 
-## Development Guidelines
+## Adding an Endpoint
 
-When adding features:
+1. **Validate:** Zod schema + `ZodValidationPipe` on the body, params and query. Never trust the TypeScript type of `@Body()`.
+2. **Protect:** routes require a token by default. Add `@Public()` only if it must be anonymous, and `@AuthRateLimit()` if it handles credentials.
+3. **Authorize:** a valid token is not permission. Check role or ownership, and test the "wrong user" case.
+4. **Never trust the client** for role, ids or flags, and never return secrets (the Prisma `omit` default hides `password`).
+5. **Fail generically:** throw an HTTP/domain exception (e.g. `UserNotFoundException`). No `try/catch` just to rethrow; the global filter formats errors and hides internals.
+6. **Document:** `@ZodApiBody(schema)` plus `@ApiResponse`s. New environment variables go in `src/config/env.validation.ts`, never straight from `process.env`.
+7. **Test over HTTP** (401, 403, 400 and the happy path), then run the [full check](lessons_learned.md#the-full-check).
 
-- Follow NestJS module pattern
-- Add tests for new code
-- Update Swagger documentation
-- Use TypeScript strictly
-- Validate all inputs (Zod or DTOs)
-- Handle errors with custom exceptions
-- Protect routes with guards
+The `/add-endpoint` skill walks these steps. Past mistakes behind each are in [Lessons Learned](lessons_learned.md); new error codes follow [api_errors.md](api_errors.md#adding-a-code).
 
 ## Resources
 

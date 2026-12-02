@@ -1,44 +1,46 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { AuthModule } from './auth/auth.module';
+import { AuthGuard, RATE_LIMIT_MESSAGE } from './common';
+import { LoggerModule } from './common/logger';
+import { Environment, validateEnv } from './config';
+import { HealthModule } from './health/health.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { UsersModule } from './users/users.module';
-import { AuthModule } from './auth/auth.module';
-import { LoggerModule } from './common/logger';
-import { AppController } from './app.controller';
-import { z } from 'zod';
-
-const envSchema = z.object({
-  DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
-  JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
-  JWT_EXPIRES_IN: z.string().optional().default('7d'),
-  NODE_ENV: z.enum(['development', 'production', 'test']).optional().default('development'),
-});
-
-export type Environment = z.infer<typeof envSchema>;
-
-const validate = (config: Record<string, unknown>) => {
-  const parsed = envSchema.safeParse(config);
-  if (!parsed.success) {
-    const errors = parsed.error.issues
-      .map((err) => `${err.path.join('.')}: ${err.message}`)
-      .join(', ');
-    throw new Error(`Environment validation failed: ${errors}`);
-  }
-  return parsed.data;
-};
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: '.env',
-      validate,
+      validate: validateEnv,
+    }),
+    // Global limit per client IP. Credential endpoints add a stricter one (AuthRateLimit).
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<Environment, true>) => ({
+        throttlers: [
+          {
+            limit: config.get('RATE_LIMIT_MAX', { infer: true }),
+            ttl: config.get('RATE_LIMIT_WINDOW_SECONDS', { infer: true }) * 1000,
+          },
+        ],
+        errorMessage: RATE_LIMIT_MESSAGE,
+      }),
     }),
     LoggerModule,
     PrismaModule,
+    HealthModule,
     UsersModule,
     AuthModule,
   ],
-  controllers: [AppController],
+  providers: [
+    // Guards run in this order: rate limiting first (so unauthenticated floods are counted),
+    // then authentication. Routes opt out of authentication with @Public().
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: AuthGuard },
+  ],
 })
 export class AppModule {}

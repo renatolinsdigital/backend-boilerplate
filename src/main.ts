@@ -1,81 +1,80 @@
-import 'dotenv/config';
 import { NestFactory } from '@nestjs/core';
-import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import { ConfigService } from '@nestjs/config';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { WINSTON_MODULE_NEST_PROVIDER } from 'nest-winston';
 import { AppModule } from './app.module';
-import { HttpExceptionFilter, AllExceptionsFilter } from './common';
+import {
+  AllExceptionsFilter,
+  APP_VERSION,
+  applySecurityHeaders,
+  buildCorsOptions,
+  parseCorsOrigins,
+} from './common';
+import type { Environment } from './config';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, {
+  // Environment variables are loaded and validated by ConfigModule (see AppModule)
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     bufferLogs: true,
   });
 
-  // Use Winston logger
-  app.useLogger(app.get(WINSTON_MODULE_NEST_PROVIDER));
-
-  // CORS Configuration
-  const allowedOrigins = process.env.CORS_ORIGINS
-    ? process.env.CORS_ORIGINS.split(',')
-    : [
-        'http://localhost:3000',
-        'http://127.0.0.1:3000',
-        'http://[::1]:3000',
-        'http://localhost:3001',
-      ];
-
-  app.enableCors({
-    origin: (origin, callback) => {
-      // Allow requests with no origin (mobile apps, Postman, etc.)
-      if (!origin) {
-        return callback(null, true);
-      }
-
-      // Check if the origin is in the allowed list
-      if (allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
-        callback(null, true);
-      } else {
-        callback(new Error(`Origin ${origin} not allowed by CORS policy`));
-      }
-    },
-    credentials: true,
-    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
-    allowedHeaders: 'Content-Type,Accept,Authorization',
-    exposedHeaders: 'X-Total-Count',
-    maxAge: 3600,
-  });
-
-  // Apply global exception filters
-  app.useGlobalFilters(new AllExceptionsFilter());
-  app.useGlobalFilters(new HttpExceptionFilter());
-
-  // Swagger configuration
-  const config = new DocumentBuilder()
-    .setTitle('BackEnd Boilerplate API')
-    .setDescription('RESTful API for BackEnd Boilerplate')
-    .setVersion('0.5.0')
-    .addBearerAuth(
-      {
-        type: 'http',
-        scheme: 'bearer',
-        bearerFormat: 'JWT',
-        name: 'JWT',
-        description: 'Enter JWT token',
-        in: 'header',
-      },
-      'JWT-auth',
-    )
-    .build();
-
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('swagger', app, document);
-
-  const port = process.env.PORT || 3000;
-  await app.listen(port);
-
+  const config = app.get<ConfigService<Environment, true>>(ConfigService);
   const logger = app.get(WINSTON_MODULE_NEST_PROVIDER);
-  logger.log(`🚀 Application is running on: ${await app.getUrl()}`, 'Bootstrap');
-  logger.log(`📚 Swagger documentation: ${await app.getUrl()}/swagger`, 'Bootstrap');
-  logger.log(`🌍 Environment: ${process.env.NODE_ENV || 'development'}`, 'Bootstrap');
+  const nodeEnv = config.get('NODE_ENV', { infer: true });
+
+  app.useLogger(logger);
+
+  // Run onModuleDestroy hooks (e.g. close the database pool) on SIGTERM/SIGINT
+  app.enableShutdownHooks();
+
+  // Behind a reverse proxy the client IP (used by the rate limiter) comes from X-Forwarded-For.
+  // Only trust as many hops as you actually have, otherwise clients can spoof their IP.
+  const trustProxy = config.get('TRUST_PROXY', { infer: true });
+  if (trustProxy > 0) {
+    app.set('trust proxy', trustProxy);
+  }
+
+  applySecurityHeaders(app);
+  app.enableCors(buildCorsOptions(parseCorsOrigins(config.get('CORS_ORIGINS', { infer: true }))));
+  app.useGlobalFilters(new AllExceptionsFilter());
+
+  const swaggerEnabled = config.get('SWAGGER_ENABLED', { infer: true }) ?? nodeEnv !== 'production';
+
+  if (swaggerEnabled) {
+    const swaggerConfig = new DocumentBuilder()
+      .setTitle('BackEnd Boilerplate API')
+      .setDescription(
+        'RESTful API for BackEnd Boilerplate. Every error is { error: { code, message, details? } }.',
+      )
+      .setVersion(APP_VERSION)
+      .addBearerAuth(
+        {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+          name: 'JWT',
+          description: 'Enter JWT token',
+          in: 'header',
+        },
+        'JWT-auth',
+      )
+      .build();
+
+    SwaggerModule.setup('swagger', app, SwaggerModule.createDocument(app, swaggerConfig));
+  }
+
+  await app.listen(config.get('PORT', { infer: true }));
+
+  const url = await app.getUrl();
+  logger.log(`🚀 Application is running on: ${url}`, 'Bootstrap');
+  if (swaggerEnabled) {
+    logger.log(`📚 Swagger documentation: ${url}/swagger`, 'Bootstrap');
+  }
+  logger.log(`🌍 Environment: ${nodeEnv}`, 'Bootstrap');
 }
 
-bootstrap();
+bootstrap().catch((error: unknown) => {
+  console.error('Failed to start the application:', error);
+  process.exit(1);
+});

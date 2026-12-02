@@ -1,10 +1,20 @@
 import * as winston from 'winston';
-import * as DailyRotateFile from 'winston-daily-rotate-file';
+import DailyRotateFile from 'winston-daily-rotate-file';
 import { utilities as nestWinstonModuleUtilities } from 'nest-winston';
+import type { WinstonModuleOptions } from 'nest-winston';
 
-const logDir = 'logs';
+const LOG_DIR = 'logs';
 
-// Define log format for files (JSON)
+// NestJS bootstrap contexts that are too noisy for the console (still written to files)
+const IGNORED_CONSOLE_CONTEXTS = [
+  'InstanceLoader',
+  'RoutesResolver',
+  'RouterExplorer',
+  'NestFactory',
+  'NestApplication',
+];
+
+// JSON format for log files
 const fileFormat = winston.format.combine(
   winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
   winston.format.errors({ stack: true }),
@@ -12,26 +22,13 @@ const fileFormat = winston.format.combine(
   winston.format.json(),
 );
 
-// Filter to ignore verbose NestJS bootstrap logs in console
-const ignoreNestBootstrapLogs = winston.format((info) => {
-  // List of contexts to ignore in console output
-  const ignoredContexts = [
-    'InstanceLoader',
-    'RoutesResolver',
-    'RouterExplorer',
-    'NestFactory',
-    'NestApplication',
-  ];
+const ignoreNestBootstrapLogs = winston.format((info) =>
+  typeof info.context === 'string' && IGNORED_CONSOLE_CONTEXTS.includes(info.context)
+    ? false
+    : info,
+);
 
-  // Only filter in console, not in files
-  if (info.context && typeof info.context === 'string' && ignoredContexts.includes(info.context)) {
-    return false; // Ignore this log
-  }
-
-  return info;
-});
-
-// Define log format for console (colorized and readable)
+// Colorized, readable format for the console
 const consoleFormat = winston.format.combine(
   winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
   winston.format.ms(),
@@ -42,67 +39,46 @@ const consoleFormat = winston.format.combine(
   }),
 );
 
-// Daily rotate file transport for all logs
-const allLogsTransport: DailyRotateFile = new DailyRotateFile({
-  filename: `${logDir}/%DATE%/application.log`,
-  datePattern: 'YYYY-MM-DD',
-  zippedArchive: true,
-  maxSize: '20m',
-  maxFiles: '14d',
-  format: fileFormat,
-  level: 'info',
-  auditFile: `${logDir}/application-audit.json`,
-});
+function createFileTransport(name: string, level: string, maxFiles: string): DailyRotateFile {
+  return new DailyRotateFile({
+    filename: `${LOG_DIR}/%DATE%/${name}.log`,
+    datePattern: 'YYYY-MM-DD',
+    zippedArchive: true,
+    maxSize: '20m',
+    maxFiles,
+    format: fileFormat,
+    level,
+    auditFile: `${LOG_DIR}/${name}-audit.json`,
+  });
+}
 
-// Daily rotate file transport for error logs only
-const errorLogsTransport: DailyRotateFile = new DailyRotateFile({
-  filename: `${logDir}/%DATE%/error.log`,
-  datePattern: 'YYYY-MM-DD',
-  zippedArchive: true,
-  maxSize: '20m',
-  maxFiles: '30d',
-  format: fileFormat,
-  level: 'error',
-  auditFile: `${logDir}/error-audit.json`,
-});
+export interface LoggerSettings {
+  nodeEnv: string;
+  logLevel?: string;
+}
 
-// Daily rotate file transport for debug logs (only in development)
-const debugLogsTransport: DailyRotateFile = new DailyRotateFile({
-  filename: `${logDir}/%DATE%/debug.log`,
-  datePattern: 'YYYY-MM-DD',
-  zippedArchive: true,
-  maxSize: '20m',
-  maxFiles: '7d',
-  format: fileFormat,
-  level: 'debug',
-  auditFile: `${logDir}/debug-audit.json`,
-});
+/**
+ * Built from validated configuration (not process.env) and only when the module is
+ * initialised, so importing this file has no side effects (no log files are opened).
+ */
+export function createWinstonOptions({ nodeEnv, logLevel }: LoggerSettings): WinstonModuleOptions {
+  const isProduction = nodeEnv === 'production';
+  const defaultLevel = isProduction ? 'info' : 'debug';
 
-export const winstonConfig = {
-  transports: [
-    // Console transport (always enabled, colorized)
-    new winston.transports.Console({
-      format: consoleFormat,
-      level: process.env.NODE_ENV === 'production' ? 'info' : 'debug',
-    }),
-
-    // File transports
-    allLogsTransport,
-    errorLogsTransport,
-
-    // Debug logs only in development
-    ...(process.env.NODE_ENV !== 'production' ? [debugLogsTransport] : []),
-  ],
-
-  // Exit on error (false means Winston will not exit on error)
-  exitOnError: false,
-
-  // Default log level
-  level: process.env.LOG_LEVEL || (process.env.NODE_ENV === 'production' ? 'info' : 'debug'),
-
-  // Add default metadata to all log entries
-  defaultMeta: {
-    service: 'backend-boilerplate',
-    environment: process.env.NODE_ENV || 'development',
-  },
-};
+  return {
+    transports: [
+      new winston.transports.Console({ format: consoleFormat, level: defaultLevel }),
+      createFileTransport('application', 'info', '14d'),
+      createFileTransport('error', 'error', '30d'),
+      // Debug logs only outside production
+      ...(isProduction ? [] : [createFileTransport('debug', 'debug', '7d')]),
+    ],
+    // Winston will not exit on handled exceptions
+    exitOnError: false,
+    level: logLevel ?? defaultLevel,
+    defaultMeta: {
+      service: 'backend-boilerplate',
+      environment: nodeEnv,
+    },
+  };
+}

@@ -1,19 +1,27 @@
+const globals = require('globals');
 const typescriptEslint = require('@typescript-eslint/eslint-plugin');
 const typescriptParser = require('@typescript-eslint/parser');
 const prettierPlugin = require('eslint-plugin-prettier');
 const prettierConfig = require('eslint-config-prettier');
+
+const unusedVarsRule = [
+  'error',
+  {
+    argsIgnorePattern: '^_',
+    varsIgnorePattern: '^_',
+    caughtErrorsIgnorePattern: '^_',
+  },
+];
 
 module.exports = [
   {
     ignores: [
       'dist/**',
       'node_modules/**',
-      '.env',
-      '.env.example',
-      '*.log',
       'coverage/**',
+      'logs/**',
       'prisma/migrations/**',
-      'scripts/**/*.js',
+      'src/generated/**',
     ],
   },
   {
@@ -25,59 +33,60 @@ module.exports = [
         tsconfigRootDir: __dirname,
         sourceType: 'module',
       },
-      globals: {
-        node: true,
-        jest: true,
-        console: true,
-        process: true,
-        __dirname: true,
-        module: true,
-        require: true,
-        exports: true,
-      },
+      globals: { ...globals.node },
     },
     plugins: {
       '@typescript-eslint': typescriptEslint,
       prettier: prettierPlugin,
     },
     rules: {
+      ...typescriptEslint.configs['eslint-recommended'].overrides[0].rules,
       ...typescriptEslint.configs.recommended.rules,
       ...prettierConfig.rules,
-      '@typescript-eslint/interface-name-prefix': 'off',
-      '@typescript-eslint/explicit-function-return-type': 'off',
-      '@typescript-eslint/explicit-module-boundary-types': 'off',
+      // Type-aware rules (these are why parserOptions.project is set)
+      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-misused-promises': 'error',
       '@typescript-eslint/no-explicit-any': 'warn',
-      '@typescript-eslint/no-unused-vars': [
-        'error',
-        {
-          argsIgnorePattern: '^_',
-          varsIgnorePattern: '^_',
-          caughtErrorsIgnorePattern: '^_',
-        },
-      ],
-      'no-console': 'off',
+      '@typescript-eslint/no-unused-vars': unusedVarsRule,
       'prettier/prettier': ['error', {}, { usePrettierrc: true }],
     },
   },
   {
-    files: ['**/*.js'],
+    // Test files: mocks legitimately need `any` casts
+    files: ['**/*.spec.ts'],
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'off',
+    },
+  },
+  {
+    files: ['**/*.mjs'],
     languageOptions: {
-      globals: {
-        node: true,
-        console: true,
-        process: true,
-        __dirname: true,
-        module: true,
-        require: true,
-        exports: true,
-      },
+      sourceType: 'module',
+      globals: { ...globals.node },
     },
     plugins: {
       prettier: prettierPlugin,
     },
     rules: {
       ...prettierConfig.rules,
-      'no-console': 'off',
+      'no-undef': 'error',
+      'no-unused-vars': unusedVarsRule,
+      'prettier/prettier': ['error', {}, { usePrettierrc: true }],
+    },
+  },
+  {
+    files: ['**/*.js'],
+    languageOptions: {
+      sourceType: 'commonjs',
+      globals: { ...globals.node },
+    },
+    plugins: {
+      prettier: prettierPlugin,
+    },
+    rules: {
+      ...prettierConfig.rules,
+      'no-undef': 'error',
+      'no-unused-vars': unusedVarsRule,
       'prettier/prettier': ['error', {}, { usePrettierrc: true }],
     },
   },

@@ -1,153 +1,131 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Test, TestingModule } from '@nestjs/testing';
-import { UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { ApiException } from '../common';
+import { Role } from '../prisma/client';
 import { AuthService } from './auth.service';
+import { RefreshTokenService } from './refresh-token.service';
 import { UsersService } from '../users/users.service';
 
 describe('AuthService', () => {
   let service: AuthService;
-  let usersService: UsersService;
-  let jwtService: JwtService;
 
   const mockUser = {
     id: 1,
     email: 'test@example.com',
     name: 'Test User',
-    role: 'STUDENT',
-    password: 'hashedPassword',
+    role: Role.STUDENT,
     createdAt: new Date('2026-01-01'),
-    updatedAt: new Date('2026-01-01'),
   };
 
-  const mockUsersService = {
-    validateUser: jest.fn(),
+  const mockUsersService = { validateUser: vi.fn() };
+  const mockJwtService = { sign: vi.fn(), decode: vi.fn() };
+  const mockRefreshTokens = {
+    issue: vi.fn(),
+    consume: vi.fn(),
+    revoke: vi.fn(),
+    revokeAllForUser: vi.fn(),
   };
 
-  const mockJwtService = {
-    sign: jest.fn(),
-    verify: jest.fn(),
+  const expectedSession = {
+    access_token: 'mock.jwt.token',
+    refresh_token: 'raw-refresh-token',
+    token_type: 'Bearer',
+    expires_in: 900,
+    user: {
+      id: mockUser.id,
+      email: mockUser.email,
+      name: mockUser.name,
+      role: mockUser.role,
+      createdAt: mockUser.createdAt,
+    },
   };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
-        {
-          provide: UsersService,
-          useValue: mockUsersService,
-        },
-        {
-          provide: JwtService,
-          useValue: mockJwtService,
-        },
+        { provide: UsersService, useValue: mockUsersService },
+        { provide: JwtService, useValue: mockJwtService },
+        { provide: RefreshTokenService, useValue: mockRefreshTokens },
       ],
     }).compile();
 
     service = module.get<AuthService>(AuthService);
-    usersService = module.get<UsersService>(UsersService);
-    jwtService = module.get<JwtService>(JwtService);
+
+    mockJwtService.sign.mockReturnValue('mock.jwt.token');
+    mockJwtService.decode.mockReturnValue({ iat: 1_000, exp: 1_900 });
+    mockRefreshTokens.issue.mockResolvedValue('raw-refresh-token');
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
+    vi.resetAllMocks();
   });
 
   it('should be defined', () => {
     expect(service).toBeDefined();
   });
 
-  describe('validateUser', () => {
-    it('should return user when credentials are valid', async () => {
-      mockUsersService.validateUser.mockResolvedValue(mockUser);
-
-      const result = await service.validateUser('test@example.com', 'Password123');
-
-      expect(result).toEqual(mockUser);
-      expect(usersService.validateUser).toHaveBeenCalledWith('test@example.com', 'Password123');
-    });
-
-    it('should return null when credentials are invalid', async () => {
-      mockUsersService.validateUser.mockResolvedValue(null);
-
-      const result = await service.validateUser('test@example.com', 'wrongpassword');
-
-      expect(result).toBeNull();
-      expect(usersService.validateUser).toHaveBeenCalledWith('test@example.com', 'wrongpassword');
-    });
-  });
-
   describe('login', () => {
-    it('should return access token and user data on successful login', async () => {
-      const mockToken = 'mock.jwt.token';
+    it('returns both tokens, the access token lifetime in seconds and the user', async () => {
       mockUsersService.validateUser.mockResolvedValue(mockUser);
-      mockJwtService.sign.mockReturnValue(mockToken);
 
       const result = await service.login('test@example.com', 'Password123');
 
-      expect(result).toEqual({
-        access_token: mockToken,
-        token_type: 'Bearer',
-        expires_in: '7d',
-        user: {
-          id: mockUser.id,
-          email: mockUser.email,
-          name: mockUser.name,
-          role: mockUser.role,
-          createdAt: mockUser.createdAt,
-        },
-      });
-
-      expect(jwtService.sign).toHaveBeenCalledWith({
+      expect(result).toEqual(expectedSession);
+      expect(mockUsersService.validateUser).toHaveBeenCalledWith('test@example.com', 'Password123');
+      expect(mockJwtService.sign).toHaveBeenCalledWith({
         sub: mockUser.id,
         email: mockUser.email,
         role: mockUser.role,
       });
+      expect(mockRefreshTokens.issue).toHaveBeenCalledWith(mockUser.id);
     });
 
-    it('should throw UnauthorizedException when credentials are invalid', async () => {
+    it('throws INVALID_CREDENTIALS when credentials are invalid', async () => {
       mockUsersService.validateUser.mockResolvedValue(null);
 
-      await expect(service.login('test@example.com', 'wrongpassword')).rejects.toThrow(
-        UnauthorizedException,
-      );
-      await expect(service.login('test@example.com', 'wrongpassword')).rejects.toThrow(
-        'Invalid email or password',
-      );
+      const attempt = service.login('test@example.com', 'wrongpassword');
+
+      await expect(attempt).rejects.toThrow(ApiException);
+      await expect(attempt).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
+      await expect(attempt).rejects.toThrow('Invalid email or password');
+      expect(mockJwtService.sign).not.toHaveBeenCalled();
+      expect(mockRefreshTokens.issue).not.toHaveBeenCalled();
     });
   });
 
-  describe('verifyToken', () => {
-    it('should return payload when token is valid', async () => {
-      const mockPayload = {
-        sub: 1,
-        email: 'test@example.com',
-        role: 'STUDENT',
-      };
-      mockJwtService.verify.mockReturnValue(mockPayload);
+  describe('refresh', () => {
+    it('consumes the refresh token and issues a new pair for its owner', async () => {
+      mockRefreshTokens.consume.mockResolvedValue(mockUser);
 
-      const result = await service.verifyToken('valid.jwt.token');
+      const result = await service.refresh('old-refresh-token');
 
-      expect(result).toEqual(mockPayload);
-      expect(jwtService.verify).toHaveBeenCalledWith('valid.jwt.token');
+      expect(mockRefreshTokens.consume).toHaveBeenCalledWith('old-refresh-token');
+      expect(result).toEqual(expectedSession);
+      expect(mockRefreshTokens.issue).toHaveBeenCalledWith(mockUser.id);
     });
 
-    it('should throw UnauthorizedException when token is invalid', async () => {
-      mockJwtService.verify.mockImplementation(() => {
-        throw new Error('Invalid token');
-      });
+    it('does not issue anything when the refresh token is rejected', async () => {
+      mockRefreshTokens.consume.mockRejectedValue(new Error('rejected'));
 
-      await expect(service.verifyToken('invalid.token')).rejects.toThrow(UnauthorizedException);
-      await expect(service.verifyToken('invalid.token')).rejects.toThrow(
-        'Invalid or expired token',
-      );
+      await expect(service.refresh('bad')).rejects.toThrow('rejected');
+      expect(mockJwtService.sign).not.toHaveBeenCalled();
+      expect(mockRefreshTokens.issue).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('logout', () => {
+    it('revokes the given refresh token', async () => {
+      await service.logout('some-token');
+
+      expect(mockRefreshTokens.revoke).toHaveBeenCalledWith('some-token');
     });
 
-    it('should throw UnauthorizedException when token is expired', async () => {
-      mockJwtService.verify.mockImplementation(() => {
-        throw new Error('Token expired');
-      });
+    it('logoutAll revokes every refresh token of the user', async () => {
+      await service.logoutAll(7);
 
-      await expect(service.verifyToken('expired.token')).rejects.toThrow(UnauthorizedException);
+      expect(mockRefreshTokens.revokeAllForUser).toHaveBeenCalledWith(7);
     });
   });
 });

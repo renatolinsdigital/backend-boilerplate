@@ -1,12 +1,12 @@
 import { Module } from '@nestjs/common';
 import { UsersService } from './users.service';
+import { PasswordService } from './password.service';
 import { UsersController } from './users.controller';
-import { PrismaModule } from '../prisma/prisma.module';
 
+// PrismaModule is global, so PrismaService is available without importing it here
 @Module({
-  imports: [PrismaModule],
   controllers: [UsersController],
-  providers: [UsersService],
+  providers: [UsersService, PasswordService],
   exports: [UsersService],
 })
 export class UsersModule {}

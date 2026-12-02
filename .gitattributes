@@ -1,0 +1,3 @@
+# Keep line endings as LF in the repo and in working trees (matches .prettierrc "endOfLine": "lf").
+* text=auto eol=lf
+*.png binary
