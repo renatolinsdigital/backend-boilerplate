@@ -58,6 +58,7 @@ Mistakes this project already made and fixed. Each row is a rule: if you are abo
 | Upgrading one `@nestjs/*` package failed on peer ranges | Move the whole family in one install | npm (`ERESOLVE`) |
 | `prisma@latest` was a release candidate | Pin the stable line, never trust `latest` | you |
 | `npm audit fix --force` proposed a downgrade | Read the advisory range, then use `overrides` to a patched version of the same major and prove it with `npm run test:cov` and a build | you |
+| Dependabot proposed `@types/node` 26 while the runtime is Node 24 | Keep the `@types/node` major equal to the Node major in `.nvmrc`: a newer one types APIs this Node does not have. Dependabot ignores its majors; bump it together with `.nvmrc` | `.github/dependabot.yml` |
 | TypeScript 6 stopped loading `@types/*` and forced `esModuleInterop` | List `types` in tsconfig; use default imports for `export =` modules | `typecheck` |
 | A deep import (`@nestjs/swagger/dist/...`) broke on the package `exports` map | Use public APIs and types only | `typecheck` |
 | A scripted edit of `package.json` silently dropped a dependency | After any dependency change, run the clean-install check below | you |
