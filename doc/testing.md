@@ -24,7 +24,7 @@ npm run test:tools    # tests of the hooks and of the Mermaid checker
 
 ## Integration tests
 
-Mocked Prisma says nothing about SQL, so database behavior has its own tests. They run only when `TEST_DATABASE_URL` is set and are skipped (not failed) otherwise. **They delete every row**, so the database name must contain "test"; the helper and the migration script refuse anything else.
+Mocked Prisma says nothing about SQL, so database behavior has its own tests. They run only when `TEST_DATABASE_URL` is set and are skipped (not failed) otherwise. **They delete every row**, so the database name must contain "test"; the helper and the migration script refuse anything else. Because every test truncates the same database, the integration files run **one at a time** (a separate Vitest project, [ADR 0011](decisions/0011-integration-files-run-serially.md)); unit tests still run in parallel.
 
 **In CI** it is automatic: a `postgres:18-alpine` service container, `npm run test:db:migrate`, then `npm test`.
 

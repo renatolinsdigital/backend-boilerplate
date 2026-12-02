@@ -32,3 +32,4 @@ If a decision rests on a claim about a tool, run the claim once and write what w
 | [0008](0008-health-probes.md) | Separate liveness and readiness probes | accepted |
 | [0009](0009-integration-tests-in-ci.md) | Integration tests on a real PostgreSQL in CI | accepted |
 | [0010](0010-ai-kit.md) | The AI kit: rules, rooms, hooks, agents, skills | accepted |
+| [0011](0011-integration-files-run-serially.md) | Integration test files run one at a time | accepted |
