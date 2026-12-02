@@ -84,6 +84,7 @@ Mistakes this project already made and fixed. Each row is a rule: if you are abo
 | A doc listed rules as "enforced by the check" that the check did not enforce | Say what is enforced, and say "not checked" for the rest | you |
 | Rules only ask, and an assistant forgets | Put the important ones in a hook with a test: installs ask, secrets stay unread, no dashes | `npm run test:tools` |
 | The label check passes, yet a diagram can still look wrong | Render it once and look at the image | you |
+| Moving `doc/` to `docs/` left stale references that no search for `doc/` finds: a room's `paths` glob, the Mermaid checker's default folder, `clean.js`'s protected list | When a folder moves, grep every form of the old name (code spans, globs, quoted strings, scripts, templates) and run a link check. A stale room glob silently stops that room from loading | you (a one-off link check) |
 | Hooks added to `settings.json` do nothing until the next session | Expect them to apply from the next session | you |
 
 ## The full check

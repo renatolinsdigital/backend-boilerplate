@@ -25,7 +25,7 @@ A **NestJS 12** API with **Prisma** and **PostgreSQL**. User management, JWT aut
 
 ## Running the project
 
-Check the **[Setup Guide](doc/setup.md)**, then open `http://localhost:3000`.
+Check the **[Setup Guide](docs/getting-started/setup.md)**, then open `http://localhost:3000`.
 
 ```bash
 nvm use                  # Node 24 (.nvmrc)
@@ -62,7 +62,7 @@ npm start            # Run the build
 
 # Quality (npm run verify runs all of it)
 npm run lint && npm run format:check && npm run typecheck
-npm test             # Vitest (always through this script: see doc/testing.md)
+npm test             # Vitest (always through this script: see docs/development/testing.md)
 npm run test:cov     # with coverage
 npm run test:tools   # tests of the hooks and the Mermaid checker
 npm run check:docs   # Mermaid labels
@@ -77,20 +77,43 @@ npm run test:db:migrate # migrate the integration-test database
 
 ## Documentation
 
-- **[Setup & Getting Started](doc/setup.md)** - installation, environment, troubleshooting
-- **[Architecture](doc/architecture.md)** - modules, request lifecycle, token flows, data model (diagrams)
-- **[API Errors](doc/api_errors.md)** - the error shape and every code
-- **[Security](doc/security.md)** - authentication, authorization, passwords, rate limiting, CORS
-- **[Testing](doc/testing.md)** - Vitest, HTTP tests, the integration database
-- **[Validation](doc/zod_validation.md)** - Zod schemas and the pipe
-- **[Logging](doc/logging.md)** - Winston with daily rotation
-- **[Code Quality](doc/code_quality.md)** - linting, hooks, CI
-- **[Modules](doc/modules.md)** and **[Extending](doc/extending.md)** - structure and adding features
-- **[Lessons Learned](doc/lessons_learned.md)** - mistakes already made and the rule that prevents each one (read before contributing)
-- **[Decisions](doc/decisions/README.md)** - why things are the way they are (ADRs)
-- **[AI Practices](doc/ai_practices.md)** - rules, the memory palace, hooks, agents and skills
-- **[Changelog](CHANGELOG.md)**
+Everything is in [`docs/`](docs/), grouped by subject.
+
+**Getting started**
+
+- [Setup](docs/getting-started/setup.md) - installation, environment, troubleshooting
+
+**Architecture**
+
+- [Overview](docs/architecture/overview.md) - modules, request lifecycle, token flows, data model (diagrams)
+- [Modules](docs/architecture/modules.md) - what each module owns
+- [Decisions](docs/decisions/) - why things are the way they are (ADRs)
+
+**API**
+
+- [Errors](docs/api/errors.md) - the error shape and every code
+- [Validation](docs/api/validation.md) - Zod schemas and the pipe
+
+**Security**
+
+- [Authentication](docs/security/authentication.md) - tokens, authorization, passwords
+- [Hardening](docs/security/hardening.md) - rate limiting, headers, validation, CORS, errors
+- [Checklist](docs/security/checklist.md) - what to review a change against
+
+**Development**
+
+- [Testing](docs/development/testing.md) - Vitest, HTTP tests, the integration database
+- [Code quality](docs/development/code_quality.md) - linting, hooks, CI
+- [Logging](docs/development/logging.md) - Winston with daily rotation
+- [Extending](docs/development/extending.md) - adding endpoints and features
+
+**Process**
+
+- [Lessons learned](docs/process/lessons_learned.md) - mistakes already made and the rule that prevents each one (read before contributing)
+- [AI practices](docs/process/ai_practices.md) - rules, the memory palace, hooks, agents and skills
+- [Decision records](docs/process/decision_records.md) - how to write an ADR, and the index
+- [Changelog](CHANGELOG.md)
 
 ## Working with an AI assistant
 
-`AGENTS.md` is the map and `.claude/` holds the kit. In short: rules load every session, **rooms** load only when a file in their area is read, hooks enforce what rules only ask (installs ask first, secrets stay unread, no em or en dashes), and every decision and mistake is written down. Read [AI Practices](doc/ai_practices.md) first.
+`AGENTS.md` is the map and `.claude/` holds the kit. In short: rules load every session, **rooms** load only when a file in their area is read, hooks enforce what rules only ask (installs ask first, secrets stay unread, no em or en dashes), and every decision and mistake is written down. Read [AI Practices](docs/process/ai_practices.md) first.

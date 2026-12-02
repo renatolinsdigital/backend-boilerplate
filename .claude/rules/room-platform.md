@@ -11,7 +11,7 @@ paths:
 
 # Room: platform
 
-Depth: `doc/setup.md` (environment table), `doc/security.md`, ADR 0005.
+Depth: `docs/getting-started/setup.md` (environment table), `docs/security/`, ADR 0005.
 
 - Every environment variable goes through `src/config/env.validation.ts` and is read with `ConfigService`. A `process.env.X` anywhere else is unvalidated and invisible to `.env.example`.
 - A placeholder in `.env.example` must fail validation. `JWT_SECRET="change-me"` is shorter than 32 on purpose; the old placeholder was long enough to pass, and so was a publicly known secret.

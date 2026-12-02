@@ -7,7 +7,7 @@ paths:
 
 # Room: api modules
 
-Depth: `doc/architecture.md` (flows), `doc/security.md`, ADRs 0001, 0002, 0004, 0006.
+Depth: `docs/architecture/overview.md` (flows), `docs/security/`, ADRs 0001, 0002, 0004, 0006.
 
 - The registration schema has no `role`, and Zod strips unknown keys, so a client-sent `role` is dropped. Adding `role` to it lets anyone self-register as ADMIN. Roles are set in the database or by trusted code (`UsersService.create({ role })`).
 - A valid token is not permission. `DELETE /users/:id` checks admin-or-self in the controller. Any new route that touches a resource needs its own role or ownership check and a test for the wrong user (expect 403).

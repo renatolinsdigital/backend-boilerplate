@@ -10,7 +10,7 @@ npm run verify
 
 That is lint, format check, type check, unit tests, tool tests, docs check, dash check and the build. The pre-commit hook runs the fast part, so a change that fails it cannot be committed. Never bypass it with `--no-verify`.
 
-After a change to dependencies, `package.json`, TypeScript or build config, prove it from a clean install (the full check in `doc/lessons_learned.md`).
+After a change to dependencies, `package.json`, TypeScript or build config, prove it from a clean install (the full check in `docs/process/lessons_learned.md`).
 
 ## Every bug fix gets a regression test
 
@@ -23,11 +23,11 @@ A test edited only to make it pass again needs a reason in the reply.
 
 ## Security rules need a test that fails when they break
 
-401, 403 (the wrong user), 400, 429, the generic 500 that hides internals, a client-sent `role` being ignored. A rule that only lives in a doc is a wish (`doc/lessons_learned.md`).
+401, 403 (the wrong user), 400, 429, the generic 500 that hides internals, a client-sent `role` being ignored. A rule that only lives in a doc is a wish (`docs/process/lessons_learned.md`).
 
 ## The database
 
-Mocked Prisma proves nothing about SQL. A change to the schema or to a query is also checked against a real PostgreSQL: `*.integration.spec.ts` runs when `TEST_DATABASE_URL` is set (CI always sets it; locally `npm run db:up`, then `doc/testing.md`). If you could not run them, say so plainly: "integration tests not run".
+Mocked Prisma proves nothing about SQL. A change to the schema or to a query is also checked against a real PostgreSQL: `*.integration.spec.ts` runs when `TEST_DATABASE_URL` is set (CI always sets it; locally `npm run db:up`, then `docs/development/testing.md`). If you could not run them, say so plainly: "integration tests not run".
 
 ## Running the app
 

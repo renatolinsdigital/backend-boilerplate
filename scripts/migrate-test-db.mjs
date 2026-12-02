@@ -12,7 +12,7 @@ import path from 'node:path';
 const testUrl = process.env.TEST_DATABASE_URL;
 
 if (!testUrl) {
-  console.error('TEST_DATABASE_URL is not set (see doc/testing.md).');
+  console.error('TEST_DATABASE_URL is not set (see docs/development/testing.md).');
   process.exit(1);
 }
 

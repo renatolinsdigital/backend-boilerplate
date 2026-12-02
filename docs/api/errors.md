@@ -51,4 +51,4 @@ An `HttpException` that carries no code of its own gets one from its status: `BA
 3. Test the status and the code over HTTP.
 4. Add a `CHANGELOG.md` line: clients that branch on codes will want to know.
 
-Why this shape: [ADR 0007](decisions/0007-error-contract.md).
+Why this shape: [ADR 0007](../decisions/0007-error-contract.md).

@@ -87,7 +87,7 @@ npm run db:up      # starts PostgreSQL 18, creates boilerplate_db and boilerplat
 npm run db:down    # stops it (the data stays in a volume)
 ```
 
-Then `DATABASE_URL="postgresql://postgres:postgres@localhost:5432/boilerplate_db?schema=public"` in `.env`. The test database is described in [Testing](testing.md#integration-tests). The Compose file has not been run on the machine that wrote it (no Docker there): treat the first run as the test.
+Then `DATABASE_URL="postgresql://postgres:postgres@localhost:5432/boilerplate_db?schema=public"` in `.env`. The test database is described in [Testing](../development/testing.md#integration-tests). The Compose file has not been run on the machine that wrote it (no Docker there): treat the first run as the test.
 
 ## Available Scripts
 
@@ -126,7 +126,7 @@ Access `http://localhost:3000/swagger` for interactive API testing:
 
 Swagger is disabled when `NODE_ENV=production` unless `SWAGGER_ENABLED=true`.
 
-To try admin-only behavior, promote a user in the database (see [Security](security.md#authorization)) and log in again.
+To try admin-only behavior, promote a user in the database (see [Security](../security/authentication.md#authorization)) and log in again.
 
 All API endpoints can be tested directly in Swagger without external tools.
 

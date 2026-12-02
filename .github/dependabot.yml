@@ -27,7 +27,7 @@ updates:
           - patch
     ignore:
       # typescript-eslint and the Nest CLI cap their supported TypeScript range: take a new
-      # major by hand, after checking that range (see doc/lessons_learned.md)
+      # major by hand, after checking that range (see docs/process/lessons_learned.md)
       - dependency-name: typescript
         update-types:
           - version-update:semver-major

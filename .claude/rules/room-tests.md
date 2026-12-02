@@ -8,7 +8,7 @@ paths:
 
 # Room: tests
 
-Depth: `doc/testing.md`, ADR 0005.
+Depth: `docs/development/testing.md`, ADR 0005.
 
 - Run the suite with `npm test`, not `npx vitest`. The launcher restarts Vitest from an upper-case Windows drive letter: from a `d:\...` shell Vitest 5 loads two copies of itself and every spec dies with "Cannot read properties of undefined (reading 'config')".
 - The SWC plugin in `vitest.config.mts` must emit ES modules (the tsconfig says commonjs, which loads a second Vitest) and exists because esbuild does not emit the decorator metadata Nest injection needs.

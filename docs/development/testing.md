@@ -24,7 +24,7 @@ npm run test:tools    # tests of the hooks and of the Mermaid checker
 
 ## Integration tests
 
-Mocked Prisma says nothing about SQL, so database behavior has its own tests. They run only when `TEST_DATABASE_URL` is set and are skipped (not failed) otherwise. **They delete every row**, so the database name must contain "test"; the helper and the migration script refuse anything else. Because every test truncates the same database, the integration files run **one at a time** (a separate Vitest project, [ADR 0011](decisions/0011-integration-files-run-serially.md)); unit tests still run in parallel.
+Mocked Prisma says nothing about SQL, so database behavior has its own tests. They run only when `TEST_DATABASE_URL` is set and are skipped (not failed) otherwise. **They delete every row**, so the database name must contain "test"; the helper and the migration script refuse anything else. Because every test truncates the same database, the integration files run **one at a time** (a separate Vitest project, [ADR 0011](../decisions/0011-integration-files-run-serially.md)); unit tests still run in parallel.
 
 **In CI** it is automatic: a `postgres:18-alpine` service container, `npm run test:db:migrate`, then `npm test`.
 
@@ -77,7 +77,7 @@ Sign test tokens with the `JwtService` from the testing module (see `users.contr
 
 - `vitest.config.mts` uses `unplugin-swc`: Vitest's default (esbuild) does not emit the decorator metadata Nest injection needs. The plugin must emit ES modules.
 - Tests run in `TZ=America/Sao_Paulo`, so local-time date bugs fail on every machine.
-- Why Vitest and not Jest: [ADR 0005](decisions/0005-nest12-vitest-node24.md).
+- Why Vitest and not Jest: [ADR 0005](../decisions/0005-nest12-vitest-node24.md).
 
 ## Troubleshooting
 

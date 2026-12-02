@@ -8,7 +8,7 @@ paths:
 
 # Room: data
 
-Depth: `doc/architecture.md` (data model), ADR 0003.
+Depth: `docs/architecture/overview.md` (data model), ADR 0003.
 
 - `prisma.config.ts` must live in the project root. Prisma does not look for it inside `prisma/`, and without it `migrate` has no database URL.
 - `src/generated/` is generated code: never edit it, never commit it. `npm install` regenerates it (`postinstall`), and `npm run prisma:generate` does it by hand. Import the client only through `src/prisma/client.ts`.

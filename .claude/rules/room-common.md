@@ -5,7 +5,7 @@ paths:
 
 # Room: common
 
-Depth: `doc/api_errors.md`, ADRs 0002 and 0007.
+Depth: `docs/api/errors.md`, ADRs 0002 and 0007.
 
 - Every failing response is `{ error: { code, message, details? } }`, produced only by `AllExceptionsFilter`. Throw `ApiException(status, ErrorCode.X, message)`; do not throw Nest's built-in exceptions for an error a client may branch on.
 - `ErrorCode` values are append-only. Clients branch on the code, so renaming or reusing one is a breaking change.

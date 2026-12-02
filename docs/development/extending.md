@@ -61,9 +61,9 @@ The project validates with Zod through `ZodValidationPipe`, and the DTO types ar
 4. **Never trust the client** for role, ids or flags, and never return secrets (the Prisma `omit` default hides `password`).
 5. **Fail generically:** throw an HTTP/domain exception (e.g. `UserNotFoundException`). No `try/catch` just to rethrow; the global filter formats errors and hides internals.
 6. **Document:** `@ZodApiBody(schema)` plus `@ApiResponse`s. New environment variables go in `src/config/env.validation.ts`, never straight from `process.env`.
-7. **Test over HTTP** (401, 403, 400 and the happy path), then run the [full check](lessons_learned.md#the-full-check).
+7. **Test over HTTP** (401, 403, 400 and the happy path), then run the [full check](../process/lessons_learned.md#the-full-check).
 
-The `/add-endpoint` skill walks these steps. Past mistakes behind each are in [Lessons Learned](lessons_learned.md); new error codes follow [api_errors.md](api_errors.md#adding-a-code).
+The `/add-endpoint` skill walks these steps. Past mistakes behind each are in [Lessons Learned](../process/lessons_learned.md); new error codes follow [api_errors.md](../api/errors.md#adding-a-code).
 
 ## Resources
 

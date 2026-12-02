@@ -26,7 +26,7 @@ const safetyExclusions = [
   'prisma.config.ts',
   'src',
   'scripts',
-  'doc',
+  'docs',
   '.gitignore',
   '.gitattributes',
   '.env.example',
