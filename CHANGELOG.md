@@ -2,9 +2,11 @@
 
 What an API caller or the owner of this project would notice. The newest work is under `Unreleased`; a version heading is added only when the owner approves a bump (`.claude/rules/versioning.md`).
 
-The changes below include **breaking** ones for clients (the error body, token lifetimes, the password policy, a required header format). By the project's rule that is a **major** bump: it is proposed, not applied.
+Version 0.8.0 includes **breaking** changes for clients (the error body, token lifetimes, the password policy, a required header format). The owner chose the number: the `1.0.0` that `package.json` carried before was never tagged or released.
 
 ## [Unreleased]
+
+## [0.8.0] - 2026-12-02
 
 ### Breaking
 
@@ -29,6 +31,7 @@ The changes below include **breaking** ones for clients (the error body, token l
 
 ### Changed
 
+- The documentation moved from `doc/` to `docs/` and is grouped by subject (`getting-started`, `architecture`, `decisions`, `api`, `security`, `development`, `process`). The security guide is split into three files, and the root README links into the new folders.
 - Passwords are hashed with Argon2id. Existing bcrypt hashes still work and are upgraded the next time that user logs in.
 - Login answers an unknown email and a wrong password the same way, and takes about the same time.
 - Pagination returns users in a stable order (by id).

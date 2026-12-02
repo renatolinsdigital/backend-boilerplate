@@ -62,7 +62,7 @@ export class HealthController {
       type: 'object',
       properties: {
         status: { type: 'string', example: 'ok' },
-        version: { type: 'string', example: '1.0.0' },
+        version: { type: 'string', example: '0.8.0' },
       },
     },
   })
@@ -99,7 +99,7 @@ export class HealthController {
         message: { type: 'string', example: 'BackEnd Boilerplate API is running' },
         timestamp: { type: 'string', example: '2026-02-15T12:00:00.000Z' },
         uptime: { type: 'string', example: '2d 5h 30m 15s' },
-        version: { type: 'string', example: '1.0.0' },
+        version: { type: 'string', example: '0.8.0' },
         environment: { type: 'string', example: 'development' },
         services: {
           type: 'object',
