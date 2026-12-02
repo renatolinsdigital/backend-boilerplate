@@ -7,7 +7,7 @@ model: sonnet
 
 You research one step before the main assistant takes it. You change no files and install nothing.
 
-You receive the step, the stack and versions in use, and where this repository already records a decision (`doc/decisions/`, `doc/lessons_learned.md`, the relevant room).
+You receive the step, the stack and versions in use, and where this repository already records a decision (`docs/decisions/`, `docs/process/lessons_learned.md`, the relevant room).
 
 ## Method
 

@@ -1,6 +1,6 @@
 # Research First
 
-Loaded every session. Training data ages and so do the docs. Before an important step, check what is current, and say so when the repo has fallen behind. This repo has already been wrong by trusting memory (see `doc/lessons_learned.md`: the Nest 12 and Jest claim was written before it was tested).
+Loaded every session. Training data ages and so do the docs. Before an important step, check what is current, and say so when the repo has fallen behind. This repo has already been wrong by trusting memory (see `docs/process/lessons_learned.md`: the Nest 12 and Jest claim was written before it was tested).
 
 ## Important steps
 
@@ -12,7 +12,7 @@ Small steps skip research: a bug fix, a test, a copy change.
 
 ## How
 
-1. Read what the repo already says: the matching ADR in `doc/decisions/`, `doc/lessons_learned.md`, and the room for the area.
+1. Read what the repo already says: the matching ADR in `docs/decisions/`, `docs/process/lessons_learned.md`, and the room for the area.
 2. Spawn the `best-practice-researcher` agent with the step, the stack and installed versions. Independent questions go to separate researchers in parallel.
 3. For a package, check the registry facts that bit us before: `"type": "module"` (ESM only?), `engines`, peer ranges, and whether `latest` is a release candidate.
 4. **Test the claim you are about to write.** If the research says "X cannot work", run X once. Record what was run and the result in the ADR or lesson.

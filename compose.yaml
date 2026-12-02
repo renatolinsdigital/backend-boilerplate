@@ -1,4 +1,4 @@
-# Local PostgreSQL for development and for the integration tests (doc/testing.md).
+# Local PostgreSQL for development and for the integration tests (docs/development/testing.md).
 #   npm run db:up      start it
 #   npm run db:down    stop it (the data stays in the volume; add -v to the command to wipe it)
 #

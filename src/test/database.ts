@@ -5,7 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 
 /**
  * Integration tests run against a real PostgreSQL and only when TEST_DATABASE_URL is set
- * (CI provides one; locally see doc/testing.md). Without it they are skipped, not failed.
+ * (CI provides one; locally see docs/development/testing.md). Without it they are skipped, not failed.
  */
 export const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 

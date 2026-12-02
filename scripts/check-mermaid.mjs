@@ -11,7 +11,7 @@
  *   - no backticks and no HTML other than <br/>
  *   - at most 14 nodes in one flowchart: split the diagram before it needs scrolling
  *
- * Usage: node scripts/check-mermaid.mjs [file.md ...]   (default: README, AGENTS, doc, .claude)
+ * Usage: node scripts/check-mermaid.mjs [file.md ...]   (default: README, AGENTS, docs, .claude)
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -270,7 +270,7 @@ function main() {
   const given = process.argv.slice(2);
   const files = given.length
     ? given
-    : [...['README.md', 'AGENTS.md'], ...markdownFiles('doc'), ...markdownFiles('.claude')];
+    : [...['README.md', 'AGENTS.md'], ...markdownFiles('docs'), ...markdownFiles('.claude')];
 
   let diagrams = 0;
   const problems = [];

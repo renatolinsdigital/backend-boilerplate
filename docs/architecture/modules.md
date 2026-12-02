@@ -50,7 +50,7 @@ Application module structure.
 - **Rate limiting:** `@AuthRateLimit()` for credential endpoints
 - **Security:** `applySecurityHeaders` (Helmet)
 - **Pipes:** `ZodValidationPipe`
-- **Errors:** `AllExceptionsFilter`, `ApiException`, `ErrorCode`, `UserNotFoundException` ([api_errors.md](api_errors.md))
+- **Errors:** `AllExceptionsFilter`, `ApiException`, `ErrorCode`, `UserNotFoundException` ([api_errors.md](../api/errors.md))
 - **Swagger:** `@ZodApiBody()` helper
 - **Logger:** Winston configuration (`createWinstonOptions`)
 - **CORS / app info:** `buildCorsOptions`, `APP_VERSION`

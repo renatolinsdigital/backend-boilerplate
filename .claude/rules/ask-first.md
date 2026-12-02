@@ -17,13 +17,13 @@ Restoring what a committed manifest declares needs no new yes: `npm ci`, `npm in
 
 | Feature | Where | State |
 | --- | --- | --- |
-| Docker Compose for local PostgreSQL | `compose.yaml`, `doc/testing.md` | added |
+| Docker Compose for local PostgreSQL | `compose.yaml`, `docs/development/testing.md` | added |
 | Dependabot and CODEOWNERS | `.github/` | added |
 | Prompt history | `.claude/rules/prompt-history.md` | added |
-| ai-memory (machine-wide, by Fabio Akita) | `doc/ai_practices.md` | documented, not installed |
+| ai-memory (machine-wide, by Fabio Akita) | `docs/process/ai_practices.md` | documented, not installed |
 | Dockerfile for the API, deploy pipeline | none yet | offer before the first deploy |
 | Email (verification, password reset) | none yet | offer when a flow sends mail |
-| Breached-password check (an outside call) | `doc/decisions/0006` | offer when hardening sign-up |
+| Breached-password check (an outside call) | `docs/decisions/0006` | offer when hardening sign-up |
 | A database beyond PostgreSQL, a cache | none yet | offer when a need appears |
 
 A declined feature is offered again only when a task makes it relevant, and then once.

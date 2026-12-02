@@ -9,13 +9,13 @@ Mistakes kept repeating across sessions because what was learned lived in chat h
 
 ## Decision
 
-Keep project knowledge in the repository, in layers by how often it is needed (`doc/ai_practices.md`):
+Keep project knowledge in the repository, in layers by how often it is needed (`docs/process/ai_practices.md`):
 
 - **Standing rules** (always loaded): ask first, research first, verification, writing style, security, code style, commits, versioning.
 - **A palace of rooms**: a map page plus path-scoped rooms that load only when a file in their area is read, so a session pays only for what the task touches. Each room holds traps learned from real mistakes.
 - **Hooks** enforce what a rule can only ask: installs ask, secrets stay unread, no em or en dashes, prompts are saved locally. Each hook has a test. Git hooks check commit messages for people and agents alike.
 - **Agents** review (code, security, research) and **skills** run repeatable work (`/add-endpoint`, `/commit`, `/changelog`, `/adr`, `/lesson`).
-- **Records**: ADRs for decisions, `doc/lessons_learned.md` for mistakes.
+- **Records**: ADRs for decisions, `docs/process/lessons_learned.md` for mistakes.
 
 ## Consequences
 

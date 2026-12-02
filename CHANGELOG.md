@@ -2,13 +2,15 @@
 
 What an API caller or the owner of this project would notice. The newest work is under `Unreleased`; a version heading is added only when the owner approves a bump (`.claude/rules/versioning.md`).
 
-The changes below include **breaking** ones for clients (the error body, token lifetimes, the password policy, a required header format). By the project's rule that is a **major** bump: it is proposed, not applied.
+Version 0.8.0 includes **breaking** changes for clients (the error body, token lifetimes, the password policy, a required header format). The owner chose the number: the `1.0.0` that `package.json` carried before was never tagged or released.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-02
+
 ### Breaking
 
-- **Error responses have a new shape.** Every failure is now `{ "error": { "code", "message", "details"? } }`. `statusCode`, `timestamp`, `path` and `method` are gone from the body. Clients should branch on `error.code` (see `doc/api_errors.md`).
+- **Error responses have a new shape.** Every failure is now `{ "error": { "code", "message", "details"? } }`. `statusCode`, `timestamp`, `path` and `method` are gone from the body. Clients should branch on `error.code` (see `docs/api/errors.md`).
 - **Access tokens last 15 minutes** (they lasted 7 days). Clients must renew them with the new refresh token. `expires_in` in the login response is now a number of seconds.
 - **New passwords need 15 to 256 characters** and no longer need an upper case letter, a lower case letter or a digit. Existing accounts are not affected.
 - **`Authorization` must be `Bearer <token>`.** A bare token is rejected.
@@ -25,10 +27,11 @@ The changes below include **breaking** ones for clients (the error body, token l
 - New environment variables: `PORT`, `LOG_LEVEL`, `REFRESH_TOKEN_EXPIRES_DAYS`, `RATE_LIMIT_MAX`, `RATE_LIMIT_WINDOW_SECONDS`, `TRUST_PROXY`, `SWAGGER_ENABLED`, `TEST_DATABASE_URL`. All are validated at startup.
 - A migration for the `RefreshToken` table: run `npm run prisma:deploy`.
 - Docker Compose for a local PostgreSQL, Dependabot and CODEOWNERS.
-- An AI kit (rules, a memory palace, hooks, reviewer agents, skills) and the documentation behind it: `doc/ai_practices.md`, `doc/architecture.md`, `doc/lessons_learned.md`, `doc/decisions/`.
+- An AI kit (rules, a memory palace, hooks, reviewer agents, skills) and the documentation behind it: `docs/process/ai_practices.md`, `docs/architecture/overview.md`, `docs/process/lessons_learned.md`, `docs/decisions/`.
 
 ### Changed
 
+- The documentation moved from `doc/` to `docs/` and is grouped by subject (`getting-started`, `architecture`, `decisions`, `api`, `security`, `development`, `process`). The security guide is split into three files, and the root README links into the new folders.
 - Passwords are hashed with Argon2id. Existing bcrypt hashes still work and are upgraded the next time that user logs in.
 - Login answers an unknown email and a wrong password the same way, and takes about the same time.
 - Pagination returns users in a stable order (by id).

@@ -75,7 +75,7 @@ npm run build         # Production build
 npm run lint && npm run format:check && npm run typecheck && npm test && npm run build
 ```
 
-Changed dependencies or config? Prove it from a clean install ([the full check](lessons_learned.md#the-full-check)). The pull request template has the rest of the checklist.
+Changed dependencies or config? Prove it from a clean install ([the full check](../process/lessons_learned.md#the-full-check)). The pull request template has the rest of the checklist.
 
 ## CI
 

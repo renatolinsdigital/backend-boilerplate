@@ -41,5 +41,5 @@ On failure the pipe throws a generic `BadRequestException` ("Invalid request for
 ## Resources
 
 - [Zod Documentation](https://zod.dev/)
-- [Project Schemas](../src/users/users.schemas.ts)
-- [Validation Pipe](../src/common/pipes/zod-validation.pipe.ts)
+- [Project Schemas](../../src/users/users.schemas.ts)
+- [Validation Pipe](../../src/common/pipes/zod-validation.pipe.ts)

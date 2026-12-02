@@ -1,6 +1,6 @@
 # Architecture
 
-How the API is put together. The rules for working in it live in `.claude/rules/`; this page is the map a person reads. Decisions behind the shape are in [decisions/](decisions/README.md).
+How the API is put together. The rules for working in it live in `.claude/rules/`; this page is the map a person reads. Decisions behind the shape are in [decisions/](../process/decision_records.md).
 
 ## Modules
 
@@ -44,7 +44,7 @@ flowchart TD
   Svc -->|"any other error"| Filter
 ```
 
-A route marked `@Public()` skips the auth guard. The filter answers every failure as `{ error: { code, message, details? } }` ([api_errors.md](api_errors.md)).
+A route marked `@Public()` skips the auth guard. The filter answers every failure as `{ error: { code, message, details? } }` ([api_errors.md](../api/errors.md)).
 
 ## Login, refresh and replay
 
@@ -112,10 +112,10 @@ erDiagram
 
 | Part | Choice |
 | --- | --- |
-| Runtime | Node 24, CommonJS app loading ESM-only Nest 12 packages ([ADR 0005](decisions/0005-nest12-vitest-node24.md)) |
+| Runtime | Node 24, CommonJS app loading ESM-only Nest 12 packages ([ADR 0005](../decisions/0005-nest12-vitest-node24.md)) |
 | API | NestJS 12 on Express, Zod for validation and for the Swagger bodies |
-| Data | Prisma 7 with the `prisma-client` generator, PostgreSQL ([ADR 0003](decisions/0003-prisma-client-generator.md)) |
-| Auth | JWT access tokens, opaque rotating refresh tokens, Argon2id ([ADR 0001](decisions/0001-refresh-tokens.md), [0004](decisions/0004-argon2id.md)) |
+| Data | Prisma 7 with the `prisma-client` generator, PostgreSQL ([ADR 0003](../decisions/0003-prisma-client-generator.md)) |
+| Auth | JWT access tokens, opaque rotating refresh tokens, Argon2id ([ADR 0001](../decisions/0001-refresh-tokens.md), [0004](../decisions/0004-argon2id.md)) |
 | Hardening | Helmet, CORS allowlist, rate limiting, generic errors |
 | Tests | Vitest 5 and supertest; PostgreSQL integration tests in CI |
 | Quality | strict TypeScript 6, ESLint 10, Prettier, Husky, GitHub Actions |

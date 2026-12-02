@@ -2,7 +2,7 @@
 
 How this repository teaches an AI assistant (and a new developer) to work in it without repeating old mistakes. The idea in one line: **knowledge lives in the repo, split by how often it is needed, and what a rule can only ask, a hook enforces.**
 
-Works with Claude Code out of the box. Any agent that reads `AGENTS.md` gets the same map; only Claude Code runs the hooks. The decision record is [ADR 0010](decisions/0010-ai-kit.md).
+Works with Claude Code out of the box. Any agent that reads `AGENTS.md` gets the same map; only Claude Code runs the hooks. The decision record is [ADR 0010](../decisions/0010-ai-kit.md).
 
 ## The layers
 
@@ -15,7 +15,7 @@ Works with Claude Code out of the box. Any agent that reads `AGENTS.md` gets the
 | Hooks | `.claude/hooks/*.mjs` | On tool use and prompts | Enforce what rules only ask |
 | Agents | `.claude/agents/*.md` | When spawned | Read-only reviewers with their own context |
 | Skills | `.claude/skills/*/SKILL.md` | When invoked as `/name` | Repeatable procedures |
-| Records | `doc/decisions/`, `doc/lessons_learned.md` | When read | Why a choice was made, what went wrong |
+| Records | `docs/decisions/`, `docs/process/lessons_learned.md` | When read | Why a choice was made, what went wrong |
 
 ## The memory palace
 
@@ -49,7 +49,7 @@ Three habits make it work:
 | `room-common` | `src/common` | The error contract, global guard, pipes, rate limit |
 | `room-tests` | `*.spec.ts`, `src/test`, Vitest config | Launcher, HTTP tests, integration database |
 | `room-tooling` | `package.json`, tsconfig, CI, hooks, scripts | Build layout, upgrades, Windows, the kit |
-| `room-docs` | `doc/`, `README.md`, rules | Claims, Mermaid labels, lessons |
+| `room-docs` | `docs/`, `README.md`, rules | Claims, Mermaid labels, lessons |
 
 ### Writing a good room line
 
@@ -89,7 +89,7 @@ flowchart TD
 | `npm run verify` | Before you push | Everything above, plus the tool tests, docs check and build |
 | CI | Every pull request | The same, plus integration tests on PostgreSQL |
 
-**Asked in chat, never enforced by a tool:** which packages and features to add, personal data beyond the `User` model, pushes, pull requests, deploys, version bumps, public contract changes. [`ask-first`](../.claude/rules/ask-first.md) lists them.
+**Asked in chat, never enforced by a tool:** which packages and features to add, personal data beyond the `User` model, pushes, pull requests, deploys, version bumps, public contract changes. [`ask-first`](../../.claude/rules/ask-first.md) lists them.
 
 ## Where knowledge belongs
 
@@ -99,7 +99,7 @@ flowchart TD
   A -->|"yes"| R["Standing rule<br/>.claude/rules"]
   A -->|"no, one area"| RM["A room line<br/>room-*.md"]
   Q --> W{"Why a choice<br/>was made?"}
-  W -->|"yes"| ADR["An ADR<br/>doc/decisions"]
+  W -->|"yes"| ADR["An ADR<br/>docs/decisions"]
   Q --> L{"A mistake to<br/>never repeat?"}
   L -->|"yes"| LL["A lessons row<br/>plus a test or hook"]
   Q --> H{"Past sessions?"}

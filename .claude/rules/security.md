@@ -1,6 +1,6 @@
 # Security
 
-Loaded every session. The short list. The depth is in `doc/security.md`; each mistake behind a line is in `doc/lessons_learned.md#security`.
+Loaded every session. The short list. The depth is in `docs/security/`; each mistake behind a line is in `docs/process/lessons_learned.md#security`.
 
 ## Data
 
