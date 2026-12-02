@@ -47,6 +47,7 @@ Mistakes this project already made and fixed. Each row is a rule: if you are abo
 | ESLint paid for type information but used none; `scripts/` was ignored | Keep type-aware rules on and lint the scripts | `lint` |
 | 4 of 26 tests covered dead "legacy" code | Delete dead code together with its tests | you |
 | Prettier rewrote `\u2014` inside a regex into the dash itself, so the dash hook flagged its own file | Build banned characters from code points (`String.fromCharCode`), not escapes | `npm run check:dashes` |
+| A pull request was merged while its CI check was red (`master` has no branch protection) | Require the `check` job before merging: branch protection or a ruleset on `master` | you |
 
 ## Dependencies
 
@@ -57,6 +58,7 @@ Mistakes this project already made and fixed. Each row is a rule: if you are abo
 | Upgrading one `@nestjs/*` package failed on peer ranges | Move the whole family in one install | npm (`ERESOLVE`) |
 | `prisma@latest` was a release candidate | Pin the stable line, never trust `latest` | you |
 | `npm audit fix --force` proposed a downgrade | Read the advisory range, then use `overrides` to a patched version of the same major and prove it with `npm run test:cov` and a build | you |
+| Dependabot proposed `@types/node` 26 while the runtime is Node 24 | Keep the `@types/node` major equal to the Node major in `.nvmrc`: a newer one types APIs this Node does not have. Dependabot ignores its majors; bump it together with `.nvmrc` | `.github/dependabot.yml` |
 | TypeScript 6 stopped loading `@types/*` and forced `esModuleInterop` | List `types` in tsconfig; use default imports for `export =` modules | `typecheck` |
 | A deep import (`@nestjs/swagger/dist/...`) broke on the package `exports` map | Use public APIs and types only | `typecheck` |
 | A scripted edit of `package.json` silently dropped a dependency | After any dependency change, run the clean-install check below | you |
@@ -71,7 +73,8 @@ Mistakes this project already made and fixed. Each row is a rule: if you are abo
 | Security rules were only written in docs | Every security rule needs a test that fails when it is broken | review |
 | Vitest 5 on Windows loaded twice from a lowercase drive (`d:\`), and every spec died | Run tests through `npm test` (the launcher restarts it from `D:\`) | `scripts/vitest.mjs` |
 | esbuild does not emit decorator metadata, so Nest injection broke in tests | SWC compiles the specs, and must emit ES modules | `npm test` (fails at once) |
-| The integration specs were written without being run | Their first run is in CI: read that result before trusting them | you |
+| Two integration files shared one database and ran in parallel: one file's `TRUNCATE` deleted the other's rows, and a different test failed on every CI run (a `500`, a `401`, a `404`) | Files that share a database run one at a time (the `integration` Vitest project). A failure that changes between runs is a race, not one bad test (ADR 0011) | `vitest-config.spec`, CI |
+| The integration specs were written without being run, and their first CI run found the bug above | Read the first CI run of any test you could not run locally before merging | you |
 
 ## Docs and the AI kit
 
