@@ -35,3 +35,4 @@ If a decision rests on a claim about a tool, run the claim once and write what w
 | [0009](../decisions/0009-integration-tests-in-ci.md) | Integration tests on a real PostgreSQL in CI | accepted |
 | [0010](../decisions/0010-ai-kit.md) | The AI kit: rules, rooms, hooks, agents, skills | accepted |
 | [0011](../decisions/0011-integration-files-run-serially.md) | Integration test files run one at a time | accepted |
+| [0012](../decisions/0012-typescript-strictness.md) | TypeScript strictness beyond `strict` | accepted |

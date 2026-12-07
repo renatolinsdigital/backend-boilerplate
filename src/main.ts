@@ -1,3 +1,4 @@
+import type { LoggerService } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { NestExpressApplication } from '@nestjs/platform-express';
@@ -20,7 +21,7 @@ async function bootstrap() {
   });
 
   const config = app.get<ConfigService<Environment, true>>(ConfigService);
-  const logger = app.get(WINSTON_MODULE_NEST_PROVIDER);
+  const logger = app.get<LoggerService>(WINSTON_MODULE_NEST_PROVIDER);
   const nodeEnv = config.get('NODE_ENV', { infer: true });
 
   app.useLogger(logger);

@@ -54,7 +54,7 @@ function createFileTransport(name: string, level: string, maxFiles: string): Dai
 
 export interface LoggerSettings {
   nodeEnv: string;
-  logLevel?: string;
+  logLevel?: string | undefined;
 }
 
 /**

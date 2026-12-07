@@ -19,6 +19,11 @@ describe('RefreshTokenService', () => {
   const user = { id: 5, email: 'a@b.com', name: null, role: 'GUEST', createdAt: new Date() };
   const future = () => new Date(Date.now() + 60_000);
   const past = () => new Date(Date.now() - 60_000);
+  const createdRow = () => {
+    const [call] = prisma.refreshToken.create.mock.calls;
+    if (!call) throw new Error('refreshToken.create was not called');
+    return call[0].data;
+  };
   const stored = (overrides: Record<string, unknown> = {}) => ({
     id: 11,
     userId: user.id,
@@ -47,7 +52,7 @@ describe('RefreshTokenService', () => {
     it('stores only the hash and returns the raw token', async () => {
       const token = await service.issue(5);
 
-      const { data } = prisma.refreshToken.create.mock.calls[0][0];
+      const data = createdRow();
       expect(data.tokenHash).toBe(hashRefreshToken(token));
       expect(data.tokenHash).not.toBe(token);
       expect(data.userId).toBe(5);
@@ -59,7 +64,7 @@ describe('RefreshTokenService', () => {
 
       await service.issue(5);
 
-      const { expiresAt } = prisma.refreshToken.create.mock.calls[0][0].data;
+      const { expiresAt } = createdRow();
       const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
       expect(expiresAt.getTime()).toBeGreaterThanOrEqual(before + thirtyDaysMs);
       expect(expiresAt.getTime()).toBeLessThanOrEqual(Date.now() + thirtyDaysMs);

@@ -5,7 +5,7 @@ Loaded every session. The conventions in short; what each module expects is in i
 - Prefer editing existing files over creating new ones. No speculative abstractions.
 - No comments unless the why is not obvious: a hidden constraint, a workaround, a surprising invariant. Never a comment that repeats the code.
 - Names say what a thing is: `refreshTokenService`, `isPublic`, not `svc`, `flag`.
-- TypeScript `strict`. An `any` carries a comment saying why; narrow `unknown` instead. `catch (error)` is `unknown`.
+- TypeScript `strict` and past it (ADR 0012). Lint rejects `any` and `!`: narrow `unknown` instead. An `as` cast or a lint disable carries a comment saying why. `catch (error)` is `unknown`.
 - Prettier formats, ESLint runs clean. Never introduce a second style.
 - Each feature is a Nest module folder: controller, service, schemas, specs. A module reaches another only through the service it exports.
 - Layers go down only: controllers call services, services call Prisma. `src/common` and `src/config` know nothing about features (`users`, `auth`).
