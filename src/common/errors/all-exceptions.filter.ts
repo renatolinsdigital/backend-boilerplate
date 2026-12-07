@@ -15,7 +15,7 @@ interface NormalizedError {
   status: number;
   code: string;
   message: string;
-  details?: ErrorDetail[];
+  details?: ErrorDetail[] | undefined;
 }
 
 const INVALID_REQUEST_MESSAGE = 'Invalid request format. Please check your input';

@@ -37,12 +37,11 @@ export class PasswordService {
       return bcrypt.compare(password, storedHash);
     }
 
-    const match = ARGON2_PHC.exec(storedHash);
-    if (!match) {
+    const [, memory, passes, parallelism, nonceText, tagText] = ARGON2_PHC.exec(storedHash) ?? [];
+    if (!nonceText || !tagText) {
       return false;
     }
 
-    const [, memory, passes, parallelism, nonceText, tagText] = match;
     const expected = Buffer.from(tagText, 'base64');
     const actual = await argon2Async('argon2id', {
       message: password,

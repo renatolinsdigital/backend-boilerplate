@@ -19,6 +19,7 @@ Depth: `docs/development/code_quality.md`, `docs/process/lessons_learned.md` (bu
 
 - `npm start` runs `dist/main.js`. Keep `rootDir: src` and `include: ["src"]` in `tsconfig.build.json`, or the build writes `dist/src/main.js`. CI checks the file exists. Keep `incremental` out of the build config: build info that survives `rimraf dist` makes the next build emit nothing.
 - TypeScript 6 does not load `@types/*` by itself (`types` is listed) and always enables `esModuleInterop`: use default imports for `export =` modules (`winston-daily-rotate-file`, `supertest`).
+- `exactOptionalPropertyTypes` is on: `{ key: undefined }` does not fit `key?: T`. Declare `?: T | undefined` on our own types, and leave the key out for library types. `erasableSyntaxOnly` stays off: Nest needs decorators and parameter properties (ADR 0012).
 - Before a major bump read the package's `"type"`, `engines` and peers, and whether `latest` is a release candidate. Prove an `overrides` entry with `npm run test:cov` and a build. Then run the clean-install check in `docs/process/lessons_learned.md`. Do not edit `package.json` with a script and trust it: one such edit dropped a dependency.
 - Scripts must work on Windows: no `rm -rf` (use `rimraf`), no bash-only syntax, `.mjs` Node scripts. `free-port` kills only the process that is listening, and `clean` never deletes `.env`.
 - Keep the `@types/node` major equal to the Node major in `.nvmrc` (Dependabot ignores its majors). Take a GitHub Actions major only after reading its release notes for what it changes.

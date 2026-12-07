@@ -171,8 +171,8 @@ describeWithDatabase('Application (PostgreSQL, over HTTP)', () => {
     const rows = await prisma.refreshToken.findMany();
 
     expect(rows).toHaveLength(1);
-    expect(rows[0].tokenHash).toMatch(/^[0-9a-f]{64}$/);
-    expect(rows[0].tokenHash).not.toBe(session.refresh_token);
+    expect(rows[0]?.tokenHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(rows[0]?.tokenHash).not.toBe(session.refresh_token);
   });
 
   it('logout-all revokes the refresh tokens of every session', async () => {

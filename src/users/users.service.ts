@@ -7,9 +7,9 @@ import { PasswordService } from './password.service';
 interface CreateUserData {
   email: string;
   password: string;
-  name?: string;
+  name?: string | undefined;
   /** Trusted callers only (seeding, admin tooling). The public registration schema never sets it. */
-  role?: Role;
+  role?: Role | undefined;
 }
 
 function isPrismaError(error: unknown, code: string): boolean {
@@ -46,9 +46,14 @@ export class UsersService {
     const password = await this.passwords.hash(data.password);
 
     try {
-      // `role` falls back to the database default (GUEST) when undefined
       return await this.prisma.user.create({
-        data: { email: data.email, name: data.name, password, role: data.role },
+        data: {
+          email: data.email,
+          name: data.name ?? null,
+          password,
+          // Left out when unset, so the database default (GUEST) applies
+          ...(data.role && { role: data.role }),
+        },
       });
     } catch (error) {
       if (isPrismaError(error, 'P2002')) {

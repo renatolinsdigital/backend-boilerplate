@@ -4,9 +4,9 @@ Standards and tooling for maintaining code quality.
 
 ## Tools
 
-- **TypeScript 6** in `strict` mode (note: TS 6 no longer loads `@types/*` automatically, so `tsconfig.json` lists `types` explicitly)
+- **TypeScript 6** in `strict` mode, plus `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` ([ADR 0012](../decisions/0012-typescript-strictness.md)). TS 6 no longer loads `@types/*` automatically, so `tsconfig.json` lists `types` explicitly
 - **Nest CLI**: `npm run dev` runs `nest start --watch`, which type-checks on every change
-- **ESLint** (with type-aware rules such as `no-floating-promises`): linting
+- **ESLint** (with type-aware rules such as `no-floating-promises` and `no-unsafe-*`): linting. `any` and `!` are errors (specs may use `any`)
 - **Prettier**: code formatting (LF line endings, enforced by `.gitattributes`)
 - **Husky** + **lint-staged**: pre-commit checks on staged files, and a `commit-msg` hook for Conventional Commits
 - **GitHub Actions**: the same checks on every push and pull request
@@ -28,7 +28,8 @@ npm run build         # Production build
 
 **TypeScript:**
 
-- Avoid `any` - use specific types or `unknown`
+- Avoid `any` and `!`: use specific types, or narrow `unknown`
+- Give every `as` cast a comment saying why it holds
 - Use interfaces for objects
 - Leverage type inference (e.g. `z.infer` for validated input)
 - `catch (error)` is `unknown`: narrow it before using it

@@ -126,7 +126,7 @@ describe('UsersService', () => {
       });
     });
 
-    it('should leave the role undefined so the database default (GUEST) applies', async () => {
+    it('should leave the role out so the database default (GUEST) applies', async () => {
       mockPrismaService.user.create.mockResolvedValue({ ...mockUser, role: Role.GUEST });
 
       await service.create({
@@ -135,7 +135,7 @@ describe('UsersService', () => {
       });
 
       expect(prismaService.user.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({ role: undefined }),
+        data: { email: 'guest@example.com', name: null, password: 'new-argon2-hash' },
       });
     });
 

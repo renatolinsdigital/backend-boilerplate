@@ -18,7 +18,10 @@ import { RefreshTokenService } from './refresh-token.service';
         // JWT_SECRET is validated at startup (min 32 chars), so there is no fallback value
         secret: config.get('JWT_SECRET', { infer: true }),
         signOptions: {
-          expiresIn: config.get('JWT_EXPIRES_IN', { infer: true }) as JwtSignOptions['expiresIn'],
+          // Unchecked: the env schema accepts any string, jsonwebtoken wants a timespan like '15m'
+          expiresIn: config.get('JWT_EXPIRES_IN', { infer: true }) as NonNullable<
+            JwtSignOptions['expiresIn']
+          >,
         },
       }),
     }),
